@@ -1,5 +1,4 @@
 ﻿using OgrenciTakip.Business;
-using OgrenciTakip.Business.Services;
 
 namespace OgrenciTakip.UI;
 
@@ -10,10 +9,10 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        IAuthService auth;
+        AppServices services;
         try
         {
-            auth = AppBootstrapper.Initialize();
+            services = AppBootstrapper.Initialize();
         }
         catch (Exception ex)
         {
@@ -22,10 +21,10 @@ static class Program
             return;
         }
 
-        using var login = new FrmLogin(auth);
+        using var login = new FrmLogin(services.Auth);
         if (login.ShowDialog() != DialogResult.OK || login.Session is null)
             return;
 
-        Application.Run(new FrmMain(login.Session));
+        Application.Run(new FrmMain(login.Session, services));
     }
 }

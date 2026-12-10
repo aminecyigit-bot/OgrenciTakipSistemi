@@ -1,13 +1,15 @@
-﻿using OgrenciTakip.Business.Services;
+﻿using DevExpress.XtraEditors;
+using OgrenciTakip.Business;
+using OgrenciTakip.Business.Services;
 
 namespace OgrenciTakip.UI;
 
-public class FrmMain : Form
+public class FrmMain : XtraForm
 {
-    public FrmMain(UserSession session)
+    public FrmMain(UserSession session, AppServices services)
     {
         Text = "Öğrenci Takip Sistemi";
-        ClientSize = new Size(800, 500);
+        ClientSize = new Size(900, 560);
         StartPosition = FormStartPosition.CenterScreen;
 
         var menu = new MenuStrip();
@@ -18,19 +20,29 @@ public class FrmMain : Form
 
         // Menü role göre şekillenir.
         if (session.IsAdmin)
-            menu.Items.Add(new ToolStripMenuItem("Kullanıcı Yönetimi"));
+        {
+            var mnuUsers = new ToolStripMenuItem("Kullanıcı Yönetimi");
+            mnuUsers.Click += (s, e) =>
+            {
+                using var form = new FrmUsers(services.Users, services.Auth, session);
+                form.ShowDialog(this);
+            };
+            menu.Items.Add(mnuUsers);
+        }
         if (session.IsAdmin || session.IsCoach)
             menu.Items.Add(new ToolStripMenuItem("Öğrenciler"));
         if (session.IsStudent)
             menu.Items.Add(new ToolStripMenuItem("Çalışmalarım"));
 
-        var lblWelcome = new Label
+        var lblWelcome = new LabelControl
         {
             Text = $"Hoş geldin, {session.FullName} ({session.RoleName})",
             Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 16)
+            AutoSizeMode = LabelAutoSizeMode.None
         };
+        lblWelcome.Appearance.Font = new Font("Segoe UI", 16);
+        lblWelcome.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
+        lblWelcome.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
 
         Controls.Add(lblWelcome);
         Controls.Add(menu);

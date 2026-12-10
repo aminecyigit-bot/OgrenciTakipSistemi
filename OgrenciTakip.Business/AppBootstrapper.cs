@@ -5,10 +5,10 @@ using OgrenciTakip.Data.Entities;
 
 namespace OgrenciTakip.Business;
 
-// Uygulama açılırken veritabanını hazırlar. UI, Data katmanını doğrudan bilmesin diye burada.
+// Uygulama açılırken veritabanını hazırlar.
 public static class AppBootstrapper
 {
-    public static IAuthService Initialize()
+    public static AppServices Initialize()
     {
         string folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -25,10 +25,9 @@ public static class AppBootstrapper
 
         var auth = new AuthService(db);
 
-        // İlk çalıştırmada giriş yapılabilsin diye örnek yönetici (sadece geliştirme/demo için).
         if (!db.Users.Any())
             auth.Register("Sistem Yöneticisi", "admin@ogrenci.local", "Admin123!", UserRole.Admin);
 
-        return auth;
+        return new AppServices(auth, new UserService(db));
     }
 }
