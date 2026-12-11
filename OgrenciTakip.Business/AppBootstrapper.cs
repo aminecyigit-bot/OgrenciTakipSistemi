@@ -31,6 +31,7 @@ public static class AppBootstrapper
             new StudyService(db),
             new StudentService(db),
             new GeminiQuizService(db),
-            new DashboardService(db));
+            new DashboardService(db),
+            new ExamService(db));
     }
 }

@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<StudyLog> StudyLogs => Set<StudyLog>();
     public DbSet<AiQuiz> AiQuizzes => Set<AiQuiz>();
     public DbSet<AiQuestion> AiQuestions => Set<AiQuestion>();
+    public DbSet<ExamResult> ExamResults => Set<ExamResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -101,6 +102,17 @@ public class AppDbContext : DbContext
              .WithMany(z => z.Questions)
              .HasForeignKey(q => q.AiQuizId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ExamResult>(e =>
+        {
+            e.Property(x => x.ExamName).IsRequired().HasMaxLength(120);
+            e.Property(x => x.ExamType).IsRequired().HasMaxLength(20);
+            e.HasOne(x => x.StudentProfile)
+             .WithMany()
+             .HasForeignKey(x => x.StudentProfileId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.StudentProfileId, x.ExamDate });
         });
     }
 }

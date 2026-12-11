@@ -1,11 +1,10 @@
-﻿using OgrenciTakip.Business.Services;
+﻿using OgrenciTakip.Business.Scoring;
+using OgrenciTakip.Business.Services;
 using OgrenciTakip.Data;
 using OgrenciTakip.Data.Entities;
 
 namespace OgrenciTakip.Business;
 
-// Geliştirme/demo amaçlı örnek hesaplar, dersler ve örnek çalışma kayıtları.
-// Sadece ilgili tablolar boşsa çalışır, mevcut veriye dokunmaz.
 public static class DemoData
 {
     public static readonly (string Label, string Email, string Password, UserRole Role)[] Accounts =
@@ -52,7 +51,6 @@ public static class DemoData
         var coach = db.Users.FirstOrDefault(u => u.Email == "koc@ogrenci.local");
         var student = db.StudentProfiles.FirstOrDefault(s => s.User.Email == "ogrenci@ogrenci.local");
 
-        // Demo koçu demo öğrenciye ata (hiç atama yoksa).
         if (coach is not null && student is not null && !db.CoachStudentAssignments.Any())
         {
             db.CoachStudentAssignments.Add(new CoachStudentAssignment
@@ -63,7 +61,6 @@ public static class DemoData
             db.SaveChanges();
         }
 
-        // Demo öğrenciye birkaç örnek çalışma kaydı (hiç kayıt yoksa).
         if (student is not null && !db.StudyLogs.Any())
         {
             var topicIds = db.Topics.OrderBy(t => t.Id).Select(t => t.Id).Take(3).ToList();
@@ -79,6 +76,35 @@ public static class DemoData
                     Note = "Örnek kayıt"
                 });
             }
+            db.SaveChanges();
+        }
+
+        if (student is not null && !db.ExamResults.Any())
+        {
+            var tyt = ExamScoringFactory.Resolve("TYT");
+            db.ExamResults.AddRange(
+                new ExamResult
+                {
+                    StudentProfileId = student.Id,
+                    ExamName = "Türkiye Geneli TYT - 1",
+                    ExamType = "TYT",
+                    ExamDate = DateTime.Today.AddDays(-14),
+                    CorrectCount = 72,
+                    WrongCount = 16,
+                    BlankCount = 32,
+                    NetScore = tyt.CalculateNet(72, 16)
+                },
+                new ExamResult
+                {
+                    StudentProfileId = student.Id,
+                    ExamName = "Türkiye Geneli TYT - 2",
+                    ExamType = "TYT",
+                    ExamDate = DateTime.Today.AddDays(-4),
+                    CorrectCount = 81,
+                    WrongCount = 12,
+                    BlankCount = 27,
+                    NetScore = tyt.CalculateNet(81, 12)
+                });
             db.SaveChanges();
         }
 

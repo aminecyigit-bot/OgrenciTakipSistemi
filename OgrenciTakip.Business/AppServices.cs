@@ -9,4 +9,5 @@ public sealed record AppServices(
     IStudyService Study,
     IStudentService Students,
     IAiQuizService AiQuiz,
-    IDashboardService Dashboard);
+    IDashboardService Dashboard,
+    IExamService Exams);

@@ -166,17 +166,17 @@ public class FrmMain : XtraForm
             AddMenuItem("👥", "Kullanıcı Yönetimi", () => new FrmUsers(services.Users, services.Auth, session));
             AddMenuItem("🎓", "Öğrenciler", () => new FrmStudents(services.Students, session));
             AddMenuItem("🧭", "Koçlar", () => new FrmCoaches(services.Students, session));
-            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog));
+            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog)); AddMenuItem("📊", "Deneme Sonuçları", () => new FrmExams(services.Exams, session));
         }
         else if (session.IsCoach)
         {
             AddMenuItem("🎓", "Öğrencilerim", () => new FrmStudents(services.Students, session));
-            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog));
+            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog)); AddMenuItem("📊", "Deneme Sonuçları", () => new FrmExams(services.Exams, session));
         }
         else if (session.IsStudent)
         {
             AddMenuItem("⏱️", "Çalışmalarım", () => new FrmStudy(services.Catalog, services.Study, session));
-            AddMenuItem("🤖", "AI Soru Üret ve Çöz", () => new FrmAiQuiz(services.Catalog, services.AiQuiz, session));
+            AddMenuItem("📊", "Denemelerim", () => new FrmExams(services.Exams, session)); AddMenuItem("🤖", "AI Soru Üret ve Çöz", () => new FrmAiQuiz(services.Catalog, services.AiQuiz, session));
         }
 
         // İlk açılışta Anasayfa'yı aç
@@ -275,3 +275,4 @@ public class FrmMain : XtraForm
         }
     }
 }
+
