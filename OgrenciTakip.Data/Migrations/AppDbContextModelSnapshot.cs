@@ -108,6 +108,34 @@ namespace OgrenciTakip.Data.Migrations
                     b.ToTable("AiQuizzes");
                 });
 
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.Announcement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Announcements");
+                });
+
             modelBuilder.Entity("OgrenciTakip.Data.Entities.CoachStudentAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -134,6 +162,42 @@ namespace OgrenciTakip.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("CoachStudentAssignments");
+                });
+
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.CoachingNote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CoachId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("MeetingDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NextGoal")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("StudentProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachId");
+
+                    b.HasIndex("StudentProfileId");
+
+                    b.ToTable("CoachingNotes");
                 });
 
             modelBuilder.Entity("OgrenciTakip.Data.Entities.Course", b =>
@@ -278,6 +342,49 @@ namespace OgrenciTakip.Data.Migrations
                     b.ToTable("StudyLogs");
                 });
 
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.StudyTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AssignedByUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CourseName")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("StudentProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TargetMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentProfileId");
+
+                    b.ToTable("StudyTasks");
+                });
+
             modelBuilder.Entity("OgrenciTakip.Data.Entities.Topic", b =>
                 {
                     b.Property<int>("Id")
@@ -302,6 +409,37 @@ namespace OgrenciTakip.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Topics");
+                });
+
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.TopicProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("StudentProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TopicId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TopicId");
+
+                    b.HasIndex("StudentProfileId", "TopicId")
+                        .IsUnique();
+
+                    b.ToTable("TopicProgresses");
                 });
 
             modelBuilder.Entity("OgrenciTakip.Data.Entities.User", b =>
@@ -393,6 +531,25 @@ namespace OgrenciTakip.Data.Migrations
                     b.Navigation("StudentProfile");
                 });
 
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.CoachingNote", b =>
+                {
+                    b.HasOne("OgrenciTakip.Data.Entities.User", "Coach")
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OgrenciTakip.Data.Entities.StudentProfile", "StudentProfile")
+                        .WithMany()
+                        .HasForeignKey("StudentProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Coach");
+
+                    b.Navigation("StudentProfile");
+                });
+
             modelBuilder.Entity("OgrenciTakip.Data.Entities.ExamResult", b =>
                 {
                     b.HasOne("OgrenciTakip.Data.Entities.StudentProfile", "StudentProfile")
@@ -434,6 +591,17 @@ namespace OgrenciTakip.Data.Migrations
                     b.Navigation("Topic");
                 });
 
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.StudyTask", b =>
+                {
+                    b.HasOne("OgrenciTakip.Data.Entities.StudentProfile", "StudentProfile")
+                        .WithMany()
+                        .HasForeignKey("StudentProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StudentProfile");
+                });
+
             modelBuilder.Entity("OgrenciTakip.Data.Entities.Topic", b =>
                 {
                     b.HasOne("OgrenciTakip.Data.Entities.Course", "Course")
@@ -443,6 +611,25 @@ namespace OgrenciTakip.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("OgrenciTakip.Data.Entities.TopicProgress", b =>
+                {
+                    b.HasOne("OgrenciTakip.Data.Entities.StudentProfile", "StudentProfile")
+                        .WithMany()
+                        .HasForeignKey("StudentProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OgrenciTakip.Data.Entities.Topic", "Topic")
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StudentProfile");
+
+                    b.Navigation("Topic");
                 });
 
             modelBuilder.Entity("OgrenciTakip.Data.Entities.AiQuiz", b =>

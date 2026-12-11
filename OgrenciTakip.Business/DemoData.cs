@@ -73,7 +73,7 @@ public static class DemoData
                     StudyDate = DateTime.Today.AddDays(-(topicIds.Count - 1 - i)),
                     Minutes = 45 + 15 * i,
                     QuestionsSolved = 20 + 10 * i,
-                    Note = "Örnek kayıt"
+                    Note = "Örnek çalışma kaydı"
                 });
             }
             db.SaveChanges();
@@ -89,6 +89,7 @@ public static class DemoData
                     ExamName = "Türkiye Geneli TYT - 1",
                     ExamType = "TYT",
                     ExamDate = DateTime.Today.AddDays(-14),
+                    TotalQuestions = 120,
                     CorrectCount = 72,
                     WrongCount = 16,
                     BlankCount = 32,
@@ -100,11 +101,72 @@ public static class DemoData
                     ExamName = "Türkiye Geneli TYT - 2",
                     ExamType = "TYT",
                     ExamDate = DateTime.Today.AddDays(-4),
+                    TotalQuestions = 120,
                     CorrectCount = 81,
                     WrongCount = 12,
                     BlankCount = 27,
                     NetScore = tyt.CalculateNet(81, 12)
                 });
+            db.SaveChanges();
+        }
+
+        if (student is not null && !db.StudyTasks.Any())
+        {
+            db.StudyTasks.AddRange(
+                new StudyTask
+                {
+                    StudentProfileId = student.Id,
+                    AssignedByUserId = coach?.Id,
+                    Title = "Türev 40 soru çözümü ve konu tekrarı",
+                    CourseName = "Matematik",
+                    DueDate = DateTime.Today,
+                    TargetMinutes = 60,
+                    IsCompleted = true,
+                    CompletedAt = DateTime.UtcNow
+                },
+                new StudyTask
+                {
+                    StudentProfileId = student.Id,
+                    AssignedByUserId = coach?.Id,
+                    Title = "Paragraf hız testi (25 soru)",
+                    CourseName = "Türkçe",
+                    DueDate = DateTime.Today,
+                    TargetMinutes = 35,
+                    IsCompleted = false
+                },
+                new StudyTask
+                {
+                    StudentProfileId = student.Id,
+                    Title = "Elektrik ünitesi özet çıkarma",
+                    CourseName = "Fizik",
+                    DueDate = DateTime.Today.AddDays(1),
+                    TargetMinutes = 45,
+                    IsCompleted = false
+                });
+            db.SaveChanges();
+        }
+
+        if (coach is not null && student is not null && !db.CoachingNotes.Any())
+        {
+            db.CoachingNotes.Add(new CoachingNote
+            {
+                CoachId = coach.Id,
+                StudentProfileId = student.Id,
+                MeetingDate = DateTime.Today.AddDays(-3),
+                Summary = "TYT Matematik netleri 68'den 78'e yükseldi. Paragraf süresi 42 dakikaya indi.",
+                NextGoal = "Haftaya kadar Türev konusunu bitirip 1 adet AYT Sayısal denemesi çözülecek."
+            });
+            db.SaveChanges();
+        }
+
+        if (!db.Announcements.Any())
+        {
+            db.Announcements.Add(new Announcement
+            {
+                AuthorName = "Sistem Yöneticisi (Yönetici)",
+                Title = "Hafta Sonu Türkiye Geneli Deneme Sınavı",
+                Content = "Cumartesi günü TYT, Pazar günü AYT deneme sonuçlarınızı 'Denemelerim' sekmesinden sisteme girmeyi unutmayın."
+            });
             db.SaveChanges();
         }
 

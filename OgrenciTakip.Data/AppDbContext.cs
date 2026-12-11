@@ -16,6 +16,10 @@ public class AppDbContext : DbContext
     public DbSet<AiQuiz> AiQuizzes => Set<AiQuiz>();
     public DbSet<AiQuestion> AiQuestions => Set<AiQuestion>();
     public DbSet<ExamResult> ExamResults => Set<ExamResult>();
+    public DbSet<StudyTask> StudyTasks => Set<StudyTask>();
+    public DbSet<TopicProgress> TopicProgresses => Set<TopicProgress>();
+    public DbSet<CoachingNote> CoachingNotes => Set<CoachingNote>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -107,13 +111,56 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ExamResult>(e =>
         {
             e.Property(x => x.ExamName).IsRequired().HasMaxLength(120);
-            e.Property(x => x.ExamType).IsRequired().HasMaxLength(20); e.Property(x => x.Field).HasMaxLength(30);
+            e.Property(x => x.ExamType).IsRequired().HasMaxLength(20);
+            e.Property(x => x.Field).HasMaxLength(30);
             e.HasOne(x => x.StudentProfile)
              .WithMany()
              .HasForeignKey(x => x.StudentProfileId)
              .OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.StudentProfileId, x.ExamDate });
         });
+
+        modelBuilder.Entity<StudyTask>(e =>
+        {
+            e.Property(t => t.Title).IsRequired().HasMaxLength(180);
+            e.Property(t => t.CourseName).HasMaxLength(80);
+            e.HasOne(t => t.StudentProfile)
+             .WithMany()
+             .HasForeignKey(t => t.StudentProfileId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TopicProgress>(e =>
+        {
+            e.HasOne(p => p.StudentProfile)
+             .WithMany()
+             .HasForeignKey(p => p.StudentProfileId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.Topic)
+             .WithMany()
+             .HasForeignKey(p => p.TopicId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => new { p.StudentProfileId, p.TopicId }).IsUnique();
+        });
+
+        modelBuilder.Entity<CoachingNote>(e =>
+        {
+            e.Property(c => c.Summary).IsRequired().HasMaxLength(500);
+            e.Property(c => c.NextGoal).HasMaxLength(300);
+            e.HasOne(c => c.Coach)
+             .WithMany()
+             .HasForeignKey(c => c.CoachId)
+             .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(c => c.StudentProfile)
+             .WithMany()
+             .HasForeignKey(c => c.StudentProfileId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Announcement>(e =>
+        {
+            e.Property(a => a.Title).IsRequired().HasMaxLength(150);
+            e.Property(a => a.Content).IsRequired().HasMaxLength(1000);
+        });
     }
 }
-
