@@ -8,4 +8,5 @@ public sealed record AppServices(
     ICatalogService Catalog,
     IStudyService Study,
     IStudentService Students,
-    IAiQuizService AiQuiz);
+    IAiQuizService AiQuiz,
+    IDashboardService Dashboard);

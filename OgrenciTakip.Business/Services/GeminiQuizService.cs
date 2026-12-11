@@ -51,7 +51,7 @@ public class GeminiQuizService : IAiQuizService
             $"Sen deneyimli bir Türk lise/üniversite öğretmenisin. " +
             $"Ders: {topic.Course.Name}, Konu: {topic.Name}, Zorluk seviyesi: {difficulty}. " +
             $"Bu konuyla ilgili tam {count} adet çoktan seçmeli (4 şıklı: A, B, C, D) özgün Türkçe soru üret. " +
-            $"Her sorunun tek bir doğru cevabı ve kısa açıklaması olsun. " +
+            $"Her sorunun tek bir doğru cevabı ve kısa açıklaması olsun. Matematiksel ifadelerde asla ^ veya _ kullanma; üsleri ve sembolleri doğrudan Unicode olarak yaz (örneğin x² + 3x³, 2ⁿ, √x, π, ≤, ≥, ≠, ½ gibi). " +
             $"Yanıtı SADECE geçerli bir JSON dizisi olarak ver, başka hiçbir açıklama veya markdown bloğu ekleme. " +
             $"Şema: [{{\"questionText\":\"...\",\"optionA\":\"...\",\"optionB\":\"...\",\"optionC\":\"...\",\"optionD\":\"...\",\"correctOption\":\"A\",\"explanation\":\"...\"}}]";
 
@@ -191,13 +191,13 @@ public class GeminiQuizService : IAiQuizService
                 {
                     Id = x.Id,
                     OrderNo = x.OrderNo,
-                    QuestionText = x.QuestionText,
-                    OptionA = x.OptionA,
-                    OptionB = x.OptionB,
-                    OptionC = x.OptionC,
-                    OptionD = x.OptionD,
+                    QuestionText = MathTextFormatter.Format(x.QuestionText),
+                    OptionA = MathTextFormatter.Format(x.OptionA),
+                    OptionB = MathTextFormatter.Format(x.OptionB),
+                    OptionC = MathTextFormatter.Format(x.OptionC),
+                    OptionD = MathTextFormatter.Format(x.OptionD),
                     CorrectOption = x.CorrectOption,
-                    Explanation = x.Explanation ?? string.Empty,
+                    Explanation = MathTextFormatter.Format(x.Explanation ?? string.Empty),
                     StudentAnswer = x.StudentAnswer
                 })
                 .ToList()
@@ -248,4 +248,5 @@ public class GeminiQuizService : IAiQuizService
         [JsonPropertyName("explanation")] public string? Explanation { get; set; }
     }
 }
+
 

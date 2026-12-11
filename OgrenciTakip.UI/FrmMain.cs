@@ -8,25 +8,108 @@ public class FrmMain : XtraForm
 {
     public bool LoggedOut { get; private set; }
 
-    private readonly Panel _navBar = new();
+    private const int ExpandedWidth = 232;
+    private const int CollapsedWidth = 58;
+
+    private readonly Panel _topBar = new();
+    private readonly Panel _sideBar = new();
     private readonly Panel _contentHost = new();
-    private readonly List<SimpleButton> _navButtons = new();
+    private readonly FlowLayoutPanel _menuList = new();
+    private readonly LabelControl _lblPageTitle = new();
+    private readonly LabelControl _lblBrand = new();
+    private readonly SimpleButton _btnToggleSidebar = new();
+
+    private readonly List<(SimpleButton Button, string Icon, string Title)> _menuItems = new();
+    private SimpleButton? _activeButton;
     private Form? _activeView;
+    private bool _sidebarExpanded = true;
 
     public FrmMain(UserSession session, AppServices services)
     {
         Text = $"Öğrenci Takip Sistemi — {session.FullName} ({session.RoleName})";
-        ClientSize = new Size(1120, 680);
-        MinimumSize = new Size(920, 560);
+        ClientSize = new Size(1180, 700);
+        MinimumSize = new Size(940, 580);
         StartPosition = FormStartPosition.CenterScreen;
 
-        // Üst modern navigasyon şeridi
-        _navBar.Dock = DockStyle.Top;
-        _navBar.Height = 54;
-        _navBar.BackColor = Color.FromArgb(24, 42, 74);
-        _navBar.Padding = new Padding(12, 8, 12, 8);
+        // 1. Sol açılır-kapanır yan menü
+        _sideBar.Dock = DockStyle.Left;
+        _sideBar.Width = ExpandedWidth;
+        _sideBar.BackColor = Color.FromArgb(20, 35, 62);
 
-        // Sağ tarafta kullanıcı bilgisi ve işlem butonları
+        var sideHeader = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 54,
+            BackColor = Color.FromArgb(15, 27, 49)
+        };
+
+        _btnToggleSidebar.Text = "☰";
+        _btnToggleSidebar.SetBounds(9, 9, 40, 36);
+        _btnToggleSidebar.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        _btnToggleSidebar.Appearance.BackColor = Color.FromArgb(32, 54, 92);
+        _btnToggleSidebar.Appearance.ForeColor = Color.White;
+        _btnToggleSidebar.Appearance.Font = new Font("Segoe UI", 12, FontStyle.Bold);
+        _btnToggleSidebar.Cursor = Cursors.Hand;
+        _btnToggleSidebar.Click += (s, e) => ToggleSidebar();
+
+        _lblBrand.Text = "ÖĞRENCİ TAKİP";
+        _lblBrand.Location = new Point(58, 17);
+        _lblBrand.Appearance.ForeColor = Color.White;
+        _lblBrand.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+
+        sideHeader.Controls.AddRange(new Control[] { _btnToggleSidebar, _lblBrand });
+
+        // Sol menü alt kısmı: Çıkış butonu
+        var sideFooter = new Panel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 56,
+            Padding = new Padding(8, 8, 8, 8),
+            BackColor = Color.FromArgb(15, 27, 49)
+        };
+
+        var btnSideLogout = new SimpleButton
+        {
+            Text = "⏻   Çıkış Yap",
+            Dock = DockStyle.Fill,
+            Cursor = Cursors.Hand
+        };
+        btnSideLogout.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        btnSideLogout.Appearance.BackColor = Color.FromArgb(175, 50, 50);
+        btnSideLogout.Appearance.ForeColor = Color.White;
+        btnSideLogout.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        btnSideLogout.Click += (s, e) =>
+        {
+            LoggedOut = true;
+            Close();
+        };
+        sideFooter.Controls.Add(btnSideLogout);
+
+        // Sol menü orta kısım: Sayfa geçiş butonları
+        _menuList.Dock = DockStyle.Fill;
+        _menuList.FlowDirection = FlowDirection.TopDown;
+        _menuList.WrapContents = false;
+        _menuList.AutoScroll = true;
+        _menuList.Padding = new Padding(8, 12, 8, 8);
+        _menuList.BackColor = Color.Transparent;
+
+        _sideBar.Controls.Add(_menuList);
+        _sideBar.Controls.Add(sideFooter);
+        _sideBar.Controls.Add(sideHeader);
+
+        // 2. Üst bilgi şeridi (Aktif sayfa başlığı + kullanıcı bilgisi)
+        _topBar.Dock = DockStyle.Top;
+        _topBar.Height = 54;
+        _topBar.BackColor = Color.White;
+        _topBar.Padding = new Padding(18, 8, 16, 8);
+
+        var topBorder = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Color.FromArgb(222, 227, 235) };
+
+        _lblPageTitle.Text = "Anasayfa";
+        _lblPageTitle.Location = new Point(20, 15);
+        _lblPageTitle.Appearance.Font = new Font("Segoe UI", 12, FontStyle.Bold);
+        _lblPageTitle.Appearance.ForeColor = Color.FromArgb(24, 42, 74);
+
         var pnlRight = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
@@ -34,100 +117,123 @@ public class FrmMain : XtraForm
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Color.Transparent,
-            Padding = new Padding(0, 2, 0, 0)
+            Padding = new Padding(0, 3, 0, 0)
         };
 
         var lblUser = new LabelControl
         {
             Text = $"{session.FullName} ({session.RoleName})",
-            Margin = new Padding(0, 8, 12, 0)
+            Margin = new Padding(0, 7, 12, 0)
         };
-        lblUser.Appearance.ForeColor = Color.FromArgb(215, 228, 248);
+        lblUser.Appearance.ForeColor = Color.FromArgb(55, 65, 81);
         lblUser.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
 
-        var btnPass = CreateHeaderActionButton("Parola Değiştir", Color.FromArgb(46, 74, 122));
+        var btnPass = new SimpleButton
+        {
+            Text = "Parola Değiştir",
+            Height = 32,
+            Width = 122,
+            Cursor = Cursors.Hand
+        };
+        btnPass.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        btnPass.Appearance.BackColor = Color.FromArgb(234, 239, 247);
+        btnPass.Appearance.ForeColor = Color.FromArgb(24, 42, 74);
+        btnPass.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         btnPass.Click += (s, e) =>
         {
             using var form = new FrmChangePassword(services.Auth, session);
             form.ShowDialog(this);
         };
 
-        var btnLogout = CreateHeaderActionButton("Çıkış Yap", Color.FromArgb(185, 55, 55));
-        btnLogout.Click += (s, e) =>
-        {
-            LoggedOut = true;
-            Close();
-        };
+        pnlRight.Controls.AddRange(new Control[] { lblUser, btnPass });
+        _topBar.Controls.Add(_lblPageTitle);
+        _topBar.Controls.Add(pnlRight);
+        _topBar.Controls.Add(topBorder);
 
-        pnlRight.Controls.AddRange(new Control[] { lblUser, btnPass, btnLogout });
-
-        // Sol tarafta sekme butonları
-        var pnlTabs = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.Transparent
-        };
-
-        _navBar.Controls.Add(pnlTabs);
-        _navBar.Controls.Add(pnlRight);
-
+        // 3. Ana içerik alanı
         _contentHost.Dock = DockStyle.Fill;
         _contentHost.BackColor = Color.FromArgb(245, 247, 250);
 
         Controls.Add(_contentHost);
-        Controls.Add(_navBar);
+        Controls.Add(_topBar);
+        Controls.Add(_sideBar);
 
-        // Role göre sekmeleri oluştur ve ilk sekmeyi otomatik aç
+        // Role göre sol menü öğelerini oluştur (Hepsinde ilk sırada Anasayfa var)
+        AddMenuItem("🏠", "Anasayfa", () => new FrmHome(services.Dashboard, session, NavigateToTitle));
+
         if (session.IsAdmin)
         {
-            AddTab(pnlTabs, "Kullanıcı Yönetimi", () => new FrmUsers(services.Users, services.Auth, session));
-            AddTab(pnlTabs, "Öğrenciler", () => new FrmStudents(services.Students, session));
-            AddTab(pnlTabs, "Koçlar", () => new FrmCoaches(services.Students, session));
-            AddTab(pnlTabs, "Dersler ve Konular", () => new FrmCourses(services.Catalog));
+            AddMenuItem("👥", "Kullanıcı Yönetimi", () => new FrmUsers(services.Users, services.Auth, session));
+            AddMenuItem("🎓", "Öğrenciler", () => new FrmStudents(services.Students, session));
+            AddMenuItem("🧭", "Koçlar", () => new FrmCoaches(services.Students, session));
+            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog));
         }
         else if (session.IsCoach)
         {
-            AddTab(pnlTabs, "Öğrencilerim", () => new FrmStudents(services.Students, session));
-            AddTab(pnlTabs, "Dersler ve Konular", () => new FrmCourses(services.Catalog));
+            AddMenuItem("🎓", "Öğrencilerim", () => new FrmStudents(services.Students, session));
+            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog));
         }
         else if (session.IsStudent)
         {
-            AddTab(pnlTabs, "Çalışmalarım", () => new FrmStudy(services.Catalog, services.Study, session));
-            AddTab(pnlTabs, "AI Soru Üret ve Çöz", () => new FrmAiQuiz(services.Catalog, services.AiQuiz, session));
+            AddMenuItem("⏱️", "Çalışmalarım", () => new FrmStudy(services.Catalog, services.Study, session));
+            AddMenuItem("🤖", "AI Soru Üret ve Çöz", () => new FrmAiQuiz(services.Catalog, services.AiQuiz, session));
         }
 
-        if (_navButtons.Count > 0)
-            _navButtons[0].PerformClick();
+        // İlk açılışta Anasayfa'yı aç
+        if (_menuItems.Count > 0)
+            _menuItems[0].Button.PerformClick();
     }
 
-    private void AddTab(FlowLayoutPanel container, string title, Func<Form> factory)
+    private void AddMenuItem(string icon, string title, Func<Form> factory)
     {
         var btn = new SimpleButton
         {
-            Text = title,
-            Height = 36,
-            Width = Math.Max(135, TextRenderer.MeasureText(title, new Font("Segoe UI", 9.5f, FontStyle.Bold)).Width + 28),
-            Margin = new Padding(0, 1, 6, 0),
+            Text = $"  {icon}   {title}",
+            Width = ExpandedWidth - 16,
+            Height = 42,
+            Margin = new Padding(0, 0, 0, 6),
             Cursor = Cursors.Hand
         };
         btn.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        StyleTab(btn, active: false);
+        btn.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Near;
+        StyleMenuButton(btn, active: false);
 
-        btn.Click += (s, e) => OpenSection(btn, factory);
-        _navButtons.Add(btn);
-        container.Controls.Add(btn);
+        btn.Click += (s, e) => OpenSection(btn, title, factory);
+        _menuItems.Add((btn, icon, title));
+        _menuList.Controls.Add(btn);
     }
 
-    private void OpenSection(SimpleButton activeBtn, Func<Form> factory)
+    private void NavigateToTitle(string title)
+    {
+        var match = _menuItems.FirstOrDefault(m => m.Title == title);
+        match.Button?.PerformClick();
+    }
+
+    private void ToggleSidebar()
+    {
+        _sidebarExpanded = !_sidebarExpanded;
+        _sideBar.Width = _sidebarExpanded ? ExpandedWidth : CollapsedWidth;
+        _lblBrand.Visible = _sidebarExpanded;
+
+        foreach (var (btn, icon, title) in _menuItems)
+        {
+            btn.Width = (_sidebarExpanded ? ExpandedWidth : CollapsedWidth) - 16;
+            btn.Text = _sidebarExpanded ? $"  {icon}   {title}" : $" {icon}";
+            btn.ToolTip = _sidebarExpanded ? string.Empty : title;
+        }
+    }
+
+    private void OpenSection(SimpleButton activeBtn, string title, Func<Form> factory)
     {
         try
         {
             var next = factory();
 
-            foreach (var b in _navButtons)
-                StyleTab(b, b == activeBtn);
+            _activeButton = activeBtn;
+            _lblPageTitle.Text = title;
+
+            foreach (var (btn, _, _) in _menuItems)
+                StyleMenuButton(btn, btn == activeBtn);
 
             if (_activeView is not null)
             {
@@ -153,37 +259,19 @@ public class FrmMain : XtraForm
         }
     }
 
-    private static void StyleTab(SimpleButton btn, bool active)
+    private static void StyleMenuButton(SimpleButton btn, bool active)
     {
         if (active)
         {
-            btn.Appearance.BackColor = Color.FromArgb(245, 247, 250);
-            btn.Appearance.ForeColor = Color.FromArgb(24, 42, 74);
+            btn.Appearance.BackColor = Color.FromArgb(30, 100, 200);
+            btn.Appearance.ForeColor = Color.White;
             btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         }
         else
         {
-            btn.Appearance.BackColor = Color.FromArgb(38, 63, 107);
-            btn.Appearance.ForeColor = Color.White;
+            btn.Appearance.BackColor = Color.FromArgb(20, 35, 62);
+            btn.Appearance.ForeColor = Color.FromArgb(205, 218, 238);
             btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
         }
     }
-
-    private static SimpleButton CreateHeaderActionButton(string text, Color backColor)
-    {
-        var btn = new SimpleButton
-        {
-            Text = text,
-            Height = 32,
-            Width = TextRenderer.MeasureText(text, new Font("Segoe UI", 9f)).Width + 24,
-            Margin = new Padding(4, 1, 0, 0),
-            Cursor = Cursors.Hand
-        };
-        btn.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        btn.Appearance.BackColor = backColor;
-        btn.Appearance.ForeColor = Color.White;
-        btn.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-        return btn;
-    }
 }
-
