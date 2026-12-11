@@ -9,6 +9,12 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
+        // Beklenmeyen hatalarda uygulama kontrolsüz kapanmasın.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (s, e) =>
+            MessageBox.Show("Beklenmeyen bir hata oluştu:\n" + e.Exception.Message, "Hata",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+
         AppServices services;
         try
         {
@@ -21,10 +27,18 @@ static class Program
             return;
         }
 
-        using var login = new FrmLogin(services.Auth);
-        if (login.ShowDialog() != DialogResult.OK || login.Session is null)
-            return;
+        // Çıkış yapınca giriş ekranına dönülür. Giriş ekranı kapatılırsa uygulama biter.
+        while (true)
+        {
+            using var login = new FrmLogin(services.Auth);
+            if (login.ShowDialog() != DialogResult.OK || login.Session is null)
+                break;
 
-        Application.Run(new FrmMain(login.Session, services));
+            using var main = new FrmMain(login.Session, services);
+            Application.Run(main);
+
+            if (!main.LoggedOut)
+                break;
+        }
     }
 }

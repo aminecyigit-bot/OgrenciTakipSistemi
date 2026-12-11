@@ -25,6 +25,11 @@ public static class AppBootstrapper
         var auth = new AuthService(db);
         DemoData.Seed(db, auth);
 
-        return new AppServices(auth, new UserService(db), new CatalogService(db), new StudyService(db));
+        return new AppServices(
+            auth,
+            new UserService(db),
+            new CatalogService(db),
+            new StudyService(db),
+            new StudentService(db));
     }
 }

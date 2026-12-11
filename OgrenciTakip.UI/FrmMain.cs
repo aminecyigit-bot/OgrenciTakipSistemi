@@ -6,6 +6,9 @@ namespace OgrenciTakip.UI;
 
 public class FrmMain : XtraForm
 {
+    // True ise Program, giriş ekranını yeniden gösterir.
+    public bool LoggedOut { get; private set; }
+
     public FrmMain(UserSession session, AppServices services)
     {
         Text = $"Öğrenci Takip Sistemi - {session.RoleName}";
@@ -20,18 +23,31 @@ public class FrmMain : XtraForm
             using var form = new FrmChangePassword(services.Auth, session);
             form.ShowDialog(this);
         }));
-        mnuFile.DropDownItems.Add(new ToolStripMenuItem("Çıkış", null, (s, e) => Close()));
+        mnuFile.DropDownItems.Add(new ToolStripSeparator());
+        mnuFile.DropDownItems.Add(new ToolStripMenuItem("Çıkış Yap (Giriş Ekranına Dön)", null, (s, e) =>
+        {
+            LoggedOut = true;
+            Close();
+        }));
+        mnuFile.DropDownItems.Add(new ToolStripMenuItem("Uygulamadan Çık", null, (s, e) => Close()));
         menu.Items.Add(mnuFile);
 
-        // Menü role göre şekillenir.
+        // Menü role göre şekillenir. (Asıl yetki kontrolü servis katmanında da yapılır.)
         if (session.IsAdmin)
+        {
             AddMenu(menu, "Kullanıcı Yönetimi", () => new FrmUsers(services.Users, services.Auth, session));
+            AddMenu(menu, "Öğrenciler", () => new FrmStudents(services.Students, session));
+            AddMenu(menu, "Koçlar", () => new FrmCoaches(services.Students, session));
+        }
+        if (session.IsCoach)
+            AddMenu(menu, "Öğrencilerim", () => new FrmStudents(services.Students, session));
         if (session.IsAdmin || session.IsCoach)
             AddMenu(menu, "Dersler ve Konular", () => new FrmCourses(services.Catalog));
-        if (session.IsAdmin || session.IsCoach)
-            menu.Items.Add(new ToolStripMenuItem("Öğrenciler"));
         if (session.IsStudent)
+        {
             AddMenu(menu, "Çalışmalarım", () => new FrmStudy(services.Catalog, services.Study, session));
+            menu.Items.Add(new ToolStripMenuItem("Soru Üret (yakında)") { Enabled = false });
+        }
 
         var lblWelcome = new LabelControl
         {
@@ -53,8 +69,19 @@ public class FrmMain : XtraForm
         var item = new ToolStripMenuItem(text);
         item.Click += (s, e) =>
         {
-            using var form = createForm();
-            form.ShowDialog(this);
+            try
+            {
+                using var form = createForm();
+                form.ShowDialog(this);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                XtraMessageBox.Show(ex.Message, "Yetki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show("Ekran açılamadı:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         };
         menu.Items.Add(item);
     }
