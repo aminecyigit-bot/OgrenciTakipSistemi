@@ -1,4 +1,5 @@
 ﻿using System.Drawing.Drawing2D;
+using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
@@ -9,22 +10,37 @@ public static class UiTheme
 {
     public static readonly Color NavyDark = Color.FromArgb(22, 32, 56);
     public static readonly Color NavySoft = Color.FromArgb(36, 52, 86);
+    public static readonly Color OrangeAccent = Color.FromArgb(249, 115, 22);
     public static readonly Color PageBg = Color.FromArgb(243, 245, 249);
     public static readonly Color BorderSoft = Color.FromArgb(222, 228, 238);
     public static readonly Color TextMain = Color.FromArgb(28, 38, 60);
     public static readonly Color TextMuted = Color.FromArgb(100, 116, 139);
 
+    // Region kesimi kontrolleri gizleyebildiği için güvenli no-op olarak bırakıldı
     public static void ApplyRoundCorners(Control control, int radius = 16)
     {
-        void UpdateRegion()
-        {
-            if (control.Width <= 0 || control.Height <= 0) return;
-            using var path = CreateRoundPath(new Rectangle(0, 0, control.Width, control.Height), radius);
-            control.Region = new Region(path);
-        }
+    }
 
-        UpdateRegion();
-        control.Resize += (_, _) => UpdateRegion();
+    public static void StyleFlatButton(SimpleButton btn, Color backColor, Color foreColor, Font font)
+    {
+        btn.LookAndFeel.UseDefaultLookAndFeel = false;
+        btn.LookAndFeel.Style = LookAndFeelStyle.Flat;
+        btn.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        btn.AllowFocus = false;
+        btn.Appearance.BackColor = backColor;
+        btn.Appearance.ForeColor = foreColor;
+        btn.Appearance.Font = font;
+        btn.Appearance.Options.UseBackColor = true;
+        btn.Appearance.Options.UseForeColor = true;
+        btn.Appearance.Options.UseFont = true;
+        btn.AppearanceHovered.BackColor = backColor;
+        btn.AppearanceHovered.ForeColor = foreColor;
+        btn.AppearanceHovered.Options.UseBackColor = true;
+        btn.AppearanceHovered.Options.UseForeColor = true;
+        btn.AppearancePressed.BackColor = backColor;
+        btn.AppearancePressed.ForeColor = foreColor;
+        btn.AppearancePressed.Options.UseBackColor = true;
+        btn.AppearancePressed.Options.UseForeColor = true;
     }
 
     public static GraphicsPath CreateRoundPath(Rectangle rect, int radius)
@@ -42,7 +58,7 @@ public static class UiTheme
     public static void StyleGrid(GridControl grid, GridView view)
     {
         grid.LookAndFeel.UseDefaultLookAndFeel = false;
-        grid.LookAndFeel.Style = DevExpress.LookAndFeel.LookAndFeelStyle.Flat;
+        grid.LookAndFeel.Style = LookAndFeelStyle.Flat;
 
         view.OptionsView.ShowIndicator = false;
         view.OptionsView.ShowVerticalLines = DevExpress.Utils.DefaultBoolean.False;

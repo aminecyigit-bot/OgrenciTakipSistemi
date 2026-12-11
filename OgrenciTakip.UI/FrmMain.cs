@@ -11,6 +11,9 @@ public class FrmMain : XtraForm
     private const int ExpandedWidth = 236;
     private const int CollapsedWidth = 62;
 
+    private readonly AppServices _services;
+    private readonly UserSession _session;
+
     private readonly Panel _topBar = new();
     private readonly Panel _sideBar = new();
     private readonly Panel _contentHost = new();
@@ -20,21 +23,23 @@ public class FrmMain : XtraForm
     private readonly SimpleButton _btnToggleSidebar = new();
     private readonly SimpleButton _btnSideLogout = new();
 
-    private readonly List<(SimpleButton Button, string Icon, string Title)> _menuItems = new();
-    private SimpleButton? _activeButton;
-    private Form? _activeView;
-    private bool _sidebarExpanded = false; // Videodaki gibi başlangıçta kompakt ikon bar, tıklayınca veya üzerine gelince açılır
+    private readonly List<(SimpleButton Button, string Icon, string Title, Func<Control> Factory)> _menuItems = new();
+    private Control? _activeView;
+    private bool _sidebarExpanded = true;
 
     public FrmMain(UserSession session, AppServices services)
     {
+        _session = session;
+        _services = services;
+
         Text = $"Öğrenci Takip Sistemi — {session.FullName} ({session.RoleName})";
-        ClientSize = new Size(1220, 720);
+        ClientSize = new Size(1240, 730);
         MinimumSize = new Size(960, 600);
         StartPosition = FormStartPosition.CenterScreen;
 
-        // 1. Sol Yan Menü (Koyu Lacivert #162038 + Turuncu Aktif Sekme)
+        // 1. Sol Yan Menü (Açık başlar, Ana Sayfa turuncu aktiftir)
         _sideBar.Dock = DockStyle.Left;
-        _sideBar.Width = CollapsedWidth;
+        _sideBar.Width = ExpandedWidth;
         _sideBar.BackColor = Color.FromArgb(22, 32, 56);
 
         var sideHeader = new Panel
@@ -46,18 +51,17 @@ public class FrmMain : XtraForm
 
         _btnToggleSidebar.Text = "☰";
         _btnToggleSidebar.SetBounds(11, 10, 40, 36);
-        _btnToggleSidebar.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        _btnToggleSidebar.Appearance.BackColor = Color.FromArgb(30, 44, 76);
-        _btnToggleSidebar.Appearance.ForeColor = Color.White;
-        _btnToggleSidebar.Appearance.Font = new Font("Segoe UI", 12, FontStyle.Bold);
+        UiTheme.StyleFlatButton(_btnToggleSidebar, Color.FromArgb(30, 44, 76), Color.White, new Font("Segoe UI", 12, FontStyle.Bold));
         _btnToggleSidebar.Cursor = Cursors.Hand;
-        _btnToggleSidebar.Click += (s, e) => SetSidebarExpanded(!_sidebarExpanded);
+        _btnToggleSidebar.Click += (_, _) => SetSidebarExpanded(!_sidebarExpanded);
 
         _lblBrand.Text = "ÖĞRENCİ TAKİP";
         _lblBrand.Location = new Point(60, 18);
-        _lblBrand.Visible = false;
+        _lblBrand.Visible = true;
         _lblBrand.Appearance.ForeColor = Color.White;
         _lblBrand.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        _lblBrand.Appearance.Options.UseForeColor = true;
+        _lblBrand.Appearance.Options.UseFont = true;
 
         sideHeader.Controls.AddRange(new Control[] { _btnToggleSidebar, _lblBrand });
 
@@ -69,15 +73,12 @@ public class FrmMain : XtraForm
             BackColor = Color.FromArgb(16, 24, 44)
         };
 
-        _btnSideLogout.Text = "⏻";
+        _btnSideLogout.Text = "⏻   Çıkış Yap";
         _btnSideLogout.ToolTip = "Çıkış Yap";
         _btnSideLogout.Dock = DockStyle.Fill;
         _btnSideLogout.Cursor = Cursors.Hand;
-        _btnSideLogout.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        _btnSideLogout.Appearance.BackColor = Color.FromArgb(185, 48, 48);
-        _btnSideLogout.Appearance.ForeColor = Color.White;
-        _btnSideLogout.Appearance.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
-        _btnSideLogout.Click += (s, e) =>
+        UiTheme.StyleFlatButton(_btnSideLogout, Color.FromArgb(185, 48, 48), Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        _btnSideLogout.Click += (_, _) =>
         {
             LoggedOut = true;
             Close();
@@ -90,10 +91,6 @@ public class FrmMain : XtraForm
         _menuList.AutoScroll = true;
         _menuList.Padding = new Padding(9, 10, 9, 8);
         _menuList.BackColor = Color.Transparent;
-
-        // Fare sol menünün üzerine gelince otomatik açılsın (videodaki hover davranışı)
-        _sideBar.MouseEnter += (s, e) => SetSidebarExpanded(true);
-        _menuList.MouseEnter += (s, e) => SetSidebarExpanded(true);
 
         _sideBar.Controls.Add(_menuList);
         _sideBar.Controls.Add(sideFooter);
@@ -111,6 +108,8 @@ public class FrmMain : XtraForm
         _lblPageTitle.Location = new Point(20, 15);
         _lblPageTitle.Appearance.Font = new Font("Segoe UI", 12, FontStyle.Bold);
         _lblPageTitle.Appearance.ForeColor = Color.FromArgb(22, 32, 56);
+        _lblPageTitle.Appearance.Options.UseFont = true;
+        _lblPageTitle.Appearance.Options.UseForeColor = true;
 
         var lblUser = new LabelControl
         {
@@ -120,6 +119,8 @@ public class FrmMain : XtraForm
         };
         lblUser.Appearance.ForeColor = Color.FromArgb(71, 85, 105);
         lblUser.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        lblUser.Appearance.Options.UseForeColor = true;
+        lblUser.Appearance.Options.UseFont = true;
 
         _topBar.Controls.Add(_lblPageTitle);
         _topBar.Controls.Add(lblUser);
@@ -127,18 +128,14 @@ public class FrmMain : XtraForm
 
         // 3. Ana İçerik Alanı
         _contentHost.Dock = DockStyle.Fill;
-        _contentHost.BackColor = Color.FromArgb(244, 246, 250);
-        _contentHost.MouseEnter += (s, e) =>
-        {
-            if (_sidebarExpanded) SetSidebarExpanded(false);
-        };
+        _contentHost.BackColor = UiTheme.PageBg;
 
         Controls.Add(_contentHost);
         Controls.Add(_topBar);
         Controls.Add(_sideBar);
 
-        // Tüm roller için ilk sekme: Ana Sayfa
-        AddMenuItem("🏠", "Ana Sayfa", () => new FrmHome(services.Dashboard, services.Planner, services.Exams, session, NavigateToTitle));
+        // İlk sekme her zaman Ana Sayfa
+        AddMenuItem("🏠", "Ana Sayfa", () => new HomeDashboardControl(_services.Dashboard, _services.Planner, _services.Exams, _session, NavigateToTitle));
 
         if (session.IsAdmin)
         {
@@ -173,37 +170,39 @@ public class FrmMain : XtraForm
             AddMenuItem("⚙️", "Ayarlar", () => new FrmSettings(services.Planner, services.Auth, session));
         }
 
-        // Giriş yapıldığında doğrudan Ana Sayfa açılır
+        // Giriş yapıldığında doğrudan Ana Sayfa açılır ve turuncu vurgulanır
         if (_menuItems.Count > 0)
-            _menuItems[0].Button.PerformClick();
+        {
+            var homeItem = _menuItems[0];
+            OpenSection(homeItem.Button, homeItem.Title, homeItem.Factory);
+        }
     }
 
-    private void AddMenuItem(string icon, string title, Func<Form> factory)
+    private void AddMenuItem(string icon, string title, Func<Control> factory)
     {
         var btn = new SimpleButton
         {
-            Text = $" {icon}",
-            ToolTip = title,
-            Width = CollapsedWidth - 18,
+            Text = $"  {icon}   {title}",
+            Width = ExpandedWidth - 18,
             Height = 40,
             Margin = new Padding(0, 0, 0, 5),
             Cursor = Cursors.Hand
         };
-        btn.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        btn.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
+        btn.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Near;
+        btn.Appearance.Options.UseTextOptions = true;
         StyleMenuButton(btn, active: false);
 
-        btn.MouseEnter += (s, e) => SetSidebarExpanded(true);
-        btn.Click += (s, e) => OpenSection(btn, title, factory);
+        btn.Click += (_, _) => OpenSection(btn, title, factory);
 
-        _menuItems.Add((btn, icon, title));
+        _menuItems.Add((btn, icon, title, factory));
         _menuList.Controls.Add(btn);
     }
 
     private void NavigateToTitle(string title)
     {
         var match = _menuItems.FirstOrDefault(m => m.Title == title);
-        match.Button?.PerformClick();
+        if (match.Button is not null)
+            OpenSection(match.Button, match.Title, match.Factory);
     }
 
     private void SetSidebarExpanded(bool expanded)
@@ -214,7 +213,7 @@ public class FrmMain : XtraForm
         _lblBrand.Visible = _sidebarExpanded;
         _btnSideLogout.Text = _sidebarExpanded ? "⏻   Çıkış Yap" : "⏻";
 
-        foreach (var (btn, icon, title) in _menuItems)
+        foreach (var (btn, icon, title, _) in _menuItems)
         {
             btn.Width = (_sidebarExpanded ? ExpandedWidth : CollapsedWidth) - 18;
             btn.Text = _sidebarExpanded ? $"  {icon}   {title}" : $" {icon}";
@@ -225,16 +224,14 @@ public class FrmMain : XtraForm
         }
     }
 
-    private void OpenSection(SimpleButton activeBtn, string title, Func<Form> factory)
+    private void OpenSection(SimpleButton activeBtn, string title, Func<Control> factory)
     {
         try
         {
             var next = factory();
-
-            _activeButton = activeBtn;
             _lblPageTitle.Text = title;
 
-            foreach (var (btn, _, _) in _menuItems)
+            foreach (var (btn, _, _, _) in _menuItems)
                 StyleMenuButton(btn, btn == activeBtn);
 
             if (_activeView is not null)
@@ -244,13 +241,24 @@ public class FrmMain : XtraForm
                 _activeView = null;
             }
 
-            next.TopLevel = false;
-            next.FormBorderStyle = FormBorderStyle.None;
-            next.Dock = DockStyle.Fill;
-            ApplySoftStyleRecursive(next);
-            _contentHost.Controls.Add(next);
-            _activeView = next;
-            next.Show();
+            if (next is Form form)
+            {
+                form.TopLevel = false;
+                form.FormBorderStyle = FormBorderStyle.None;
+                form.Dock = DockStyle.Fill;
+                ApplySoftStyleRecursive(form);
+                _contentHost.Controls.Add(form);
+                _activeView = form;
+                form.Show();
+            }
+            else
+            {
+                next.Dock = DockStyle.Fill;
+                ApplySoftStyleRecursive(next);
+                _contentHost.Controls.Add(next);
+                _activeView = next;
+                next.Show();
+            }
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -266,15 +274,19 @@ public class FrmMain : XtraForm
     {
         if (active)
         {
-            btn.Appearance.BackColor = Color.FromArgb(249, 115, 22);
-            btn.Appearance.ForeColor = Color.White;
-            btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            UiTheme.StyleFlatButton(
+                btn,
+                Color.FromArgb(249, 115, 22),
+                Color.White,
+                new Font("Segoe UI", 9.5f, FontStyle.Bold));
         }
         else
         {
-            btn.Appearance.BackColor = Color.FromArgb(22, 32, 56);
-            btn.Appearance.ForeColor = Color.FromArgb(203, 213, 225);
-            btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+            UiTheme.StyleFlatButton(
+                btn,
+                Color.FromArgb(22, 32, 56),
+                Color.FromArgb(203, 213, 225),
+                new Font("Segoe UI", 9.5f, FontStyle.Regular));
         }
     }
 

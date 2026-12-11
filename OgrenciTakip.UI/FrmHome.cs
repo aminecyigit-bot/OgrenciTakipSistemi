@@ -3,7 +3,8 @@ using OgrenciTakip.Business.Services;
 
 namespace OgrenciTakip.UI;
 
-public class FrmHome : XtraForm
+// İç içe Form yerine doğrudan Panel tabanlı UserControl — giriş anında kesin görünür
+public class HomeDashboardControl : UserControl
 {
     private readonly IDashboardService _dashboard;
     private readonly IPlannerService _planner;
@@ -11,7 +12,7 @@ public class FrmHome : XtraForm
     private readonly UserSession _session;
     private readonly Action<string> _navigate;
 
-    public FrmHome(IDashboardService dashboard, IPlannerService planner, IExamService exams, UserSession session, Action<string> navigate)
+    public HomeDashboardControl(IDashboardService dashboard, IPlannerService planner, IExamService exams, UserSession session, Action<string> navigate)
     {
         _dashboard = dashboard;
         _planner = planner;
@@ -19,63 +20,65 @@ public class FrmHome : XtraForm
         _session = session;
         _navigate = navigate;
 
-        Text = "Ana Sayfa";
+        Dock = DockStyle.Fill;
         BackColor = UiTheme.PageBg;
         AutoScroll = true;
 
         RenderDashboard();
-        Resize += (_, _) => RenderDashboard();
+        Resize += (_, _) =>
+        {
+            if (Width > 300) RenderDashboard();
+        };
     }
 
-    private void RenderDashboard()
+    public void RenderDashboard()
     {
-        SuspendLayout();
         Controls.Clear();
 
         var summary = _dashboard.GetSummary(_session);
-        int width = Math.Max(820, (ClientSize.Width > 100 ? ClientSize.Width : 1080) - 48);
+        int hostW = Width > 300 ? Width : 940;
+        int width = Math.Max(740, hostW - 48);
 
-        // 1. Üst Karşılama Kartı & Sağ Üst Oval Sayaç Rozetleri
+        // 1. Üst Karşılama Kartı & Sağ Üst Koyu Lacivert Sayaç Rozetleri
         var banner = new Panel
         {
             Location = new Point(24, 18),
-            Size = new Size(width, 98),
-            BackColor = Color.White
+            Size = new Size(width, 96),
+            BackColor = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        UiTheme.ApplyRoundCorners(banner, 18);
 
         string greeting = DateTime.Now.Hour < 12 ? "Günaydın" : (DateTime.Now.Hour < 18 ? "Merhaba" : "İyi Akşamlar");
-        var lblHead = new LabelControl
+        var lblHead = new Label
         {
             Text = $"{greeting}, {_session.FullName}!",
-            Location = new Point(24, 20),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(22, 18),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 15.5f, FontStyle.Bold),
+            ForeColor = UiTheme.NavyDark
         };
-        lblHead.Appearance.Font = new Font("Segoe UI", 15.5f, FontStyle.Bold);
-        lblHead.Appearance.ForeColor = UiTheme.NavyDark;
 
-        var lblSub = new LabelControl
+        var lblSub = new Label
         {
             Text = $"{DateTime.Today:dd MMMM yyyy dddd}   •   {summary.Subheadline}",
-            Location = new Point(26, 56),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(24, 54),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 9.5f),
+            ForeColor = UiTheme.TextMuted
         };
-        lblSub.Appearance.Font = new Font("Segoe UI", 9.5f);
-        lblSub.Appearance.ForeColor = UiTheme.TextMuted;
 
         banner.Controls.AddRange(new Control[] { lblHead, lblSub });
 
-        int badgeX = width - 356;
+        int badgeX = width - 352;
         for (int i = 0; i < Math.Min(3, summary.Cards.Count); i++)
         {
             var c = summary.Cards[i];
             var badge = new Panel
             {
-                Location = new Point(badgeX + (i * 112), 16),
+                Location = new Point(badgeX + (i * 112), 14),
                 Size = new Size(104, 66),
                 BackColor = UiTheme.NavyDark
             };
-            UiTheme.ApplyRoundCorners(badge, 14);
 
             var lblVal = new Label
             {
@@ -101,61 +104,58 @@ public class FrmHome : XtraForm
 
         Controls.Add(banner);
 
-        // 2. Orta Sol: Bugünün Görevleri & Ödevler
-        int leftW = (int)(width * 0.62);
+        // 2. Orta Sol: Bugünün Görevleri ve Ödevler
+        int leftW = (int)(width * 0.61);
         int rightW = width - leftW - 18;
 
         var pnlTasks = new Panel
         {
-            Location = new Point(24, 132),
-            Size = new Size(leftW, 246),
-            BackColor = Color.White
+            Location = new Point(24, 130),
+            Size = new Size(leftW, 248),
+            BackColor = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        UiTheme.ApplyRoundCorners(pnlTasks, 18);
 
         var tasks = _planner.GetTasks(_session);
         int doneCount = tasks.Count(t => t.IsCompleted);
         int pct = tasks.Count == 0 ? 0 : (int)Math.Round(100.0 * doneCount / tasks.Count);
 
-        var lblTaskHead = new LabelControl
+        var lblTaskHead = new Label
         {
             Text = _session.IsStudent ? "Bugünün Görevleri ve Ödevler" : "Atanan Öğrenci Görevleri",
-            Location = new Point(20, 16),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(18, 16),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 11, FontStyle.Bold),
+            ForeColor = UiTheme.NavyDark
         };
-        lblTaskHead.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        lblTaskHead.Appearance.ForeColor = UiTheme.NavyDark;
 
         var btnAllProgram = new SimpleButton { Text = "Tüm Program →" };
-        btnAllProgram.SetBounds(leftW - 140, 12, 122, 30);
-        btnAllProgram.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        btnAllProgram.Appearance.BackColor = Color.FromArgb(255, 243, 232);
-        btnAllProgram.Appearance.ForeColor = Color.FromArgb(234, 88, 12);
-        btnAllProgram.Appearance.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+        btnAllProgram.SetBounds(leftW - 142, 12, 124, 30);
+        UiTheme.StyleFlatButton(btnAllProgram, Color.FromArgb(255, 243, 232), Color.FromArgb(234, 88, 12), new Font("Segoe UI", 8.5f, FontStyle.Bold));
         btnAllProgram.Cursor = Cursors.Hand;
-        UiTheme.ApplyRoundCorners(btnAllProgram, 10);
         btnAllProgram.Click += (_, _) => _navigate("Programım");
 
-        var lblPct = new LabelControl
+        var lblPct = new Label
         {
             Text = $"{doneCount}/{tasks.Count} görev tamamlandı   (%{pct})",
-            Location = new Point(20, 46),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(18, 46),
+            AutoSize = true,
+            ForeColor = Color.FromArgb(22, 163, 74),
+            Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
         };
-        lblPct.Appearance.ForeColor = Color.FromArgb(22, 163, 74);
-        lblPct.Appearance.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
 
         pnlTasks.Controls.AddRange(new Control[] { lblTaskHead, btnAllProgram, lblPct });
 
         int ty = 78;
         if (tasks.Count == 0)
         {
-            var empty = new LabelControl
+            var empty = new Label
             {
                 Text = "Henüz görev eklenmemiş. 'Tüm Program' butonundan yeni görev ekleyebilirsiniz.",
-                Location = new Point(20, 92)
+                Location = new Point(18, 92),
+                AutoSize = true,
+                ForeColor = UiTheme.TextMuted
             };
-            empty.Appearance.ForeColor = UiTheme.TextMuted;
             pnlTasks.Controls.Add(empty);
         }
         else
@@ -165,11 +165,10 @@ public class FrmHome : XtraForm
                 var task = t;
                 var row = new Panel
                 {
-                    Location = new Point(20, ty),
-                    Size = new Size(leftW - 40, 35),
+                    Location = new Point(18, ty),
+                    Size = new Size(leftW - 38, 35),
                     BackColor = task.IsCompleted ? Color.FromArgb(240, 253, 244) : Color.FromArgb(248, 250, 252)
                 };
-                UiTheme.ApplyRoundCorners(row, 10);
 
                 var chk = new CheckBox
                 {
@@ -193,23 +192,23 @@ public class FrmHome : XtraForm
         }
         Controls.Add(pnlTasks);
 
-        // 3. Orta Sağ: Durum Özeti Kartı
+        // 3. Orta Sağ: Durum Özeti
         var pnlRightBox = new Panel
         {
-            Location = new Point(24 + leftW + 18, 132),
-            Size = new Size(rightW, 246),
-            BackColor = Color.White
+            Location = new Point(24 + leftW + 18, 130),
+            Size = new Size(rightW, 248),
+            BackColor = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        UiTheme.ApplyRoundCorners(pnlRightBox, 18);
 
-        var lblStatHead = new LabelControl
+        var lblStatHead = new Label
         {
             Text = "Durum Özeti",
-            Location = new Point(20, 16),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(18, 16),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 11, FontStyle.Bold),
+            ForeColor = UiTheme.NavyDark
         };
-        lblStatHead.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        lblStatHead.Appearance.ForeColor = UiTheme.NavyDark;
         pnlRightBox.Controls.Add(lblStatHead);
 
         int sy = 52;
@@ -217,11 +216,10 @@ public class FrmHome : XtraForm
         {
             var line = new Panel
             {
-                Location = new Point(20, sy),
-                Size = new Size(rightW - 40, 41),
+                Location = new Point(18, sy),
+                Size = new Size(rightW - 38, 41),
                 BackColor = Color.FromArgb(248, 250, 252)
             };
-            UiTheme.ApplyRoundCorners(line, 10);
 
             var l1 = new Label
             {
@@ -251,29 +249,30 @@ public class FrmHome : XtraForm
         {
             Location = new Point(24, 394),
             Size = new Size(leftW, 185),
-            BackColor = Color.White
+            BackColor = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        UiTheme.ApplyRoundCorners(pnlBottomLeft, 18);
 
-        var lblNetHead = new LabelControl
+        var lblNetHead = new Label
         {
             Text = "Deneme Net Gelişimi",
-            Location = new Point(20, 14),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(18, 14),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 11, FontStyle.Bold),
+            ForeColor = UiTheme.NavyDark
         };
-        lblNetHead.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        lblNetHead.Appearance.ForeColor = UiTheme.NavyDark;
         pnlBottomLeft.Controls.Add(lblNetHead);
 
         var examList = _exams.GetResults(_session).Take(4).ToList();
         if (examList.Count == 0)
         {
-            var lblNoExam = new LabelControl
+            var lblNoExam = new Label
             {
                 Text = "Henüz deneme kaydı yok. 'Denemelerim' sekmesinden ekleyebilirsiniz.",
-                Location = new Point(20, 56)
+                Location = new Point(18, 56),
+                AutoSize = true,
+                ForeColor = UiTheme.TextMuted
             };
-            lblNoExam.Appearance.ForeColor = UiTheme.TextMuted;
             pnlBottomLeft.Controls.Add(lblNoExam);
         }
         else
@@ -281,13 +280,14 @@ public class FrmHome : XtraForm
             int ey = 48;
             foreach (var ex in examList)
             {
-                var lblEx = new LabelControl
+                var lblEx = new Label
                 {
                     Text = $"• {ex.ExamDate:dd.MM.yyyy}  |  {ex.ExamName} ({ex.ExamType})  →  {ex.CorrectCount}D {ex.WrongCount}Y  |  Net: {ex.NetScore:F2}",
-                    Location = new Point(20, ey)
+                    Location = new Point(18, ey),
+                    AutoSize = true,
+                    Font = new Font("Segoe UI", 9.5f),
+                    ForeColor = UiTheme.TextMain
                 };
-                lblEx.Appearance.Font = new Font("Segoe UI", 9.5f);
-                lblEx.Appearance.ForeColor = UiTheme.TextMain;
                 pnlBottomLeft.Controls.Add(lblEx);
                 ey += 30;
             }
@@ -299,38 +299,36 @@ public class FrmHome : XtraForm
         {
             Location = new Point(24 + leftW + 18, 394),
             Size = new Size(rightW, 185),
-            BackColor = Color.White
+            BackColor = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
         };
-        UiTheme.ApplyRoundCorners(pnlBottomRight, 18);
 
-        var lblAnnHead = new LabelControl
+        var lblAnnHead = new Label
         {
             Text = "Son Duyurular",
-            Location = new Point(20, 14),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Location = new Point(18, 14),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 11, FontStyle.Bold),
+            ForeColor = UiTheme.NavyDark
         };
-        lblAnnHead.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        lblAnnHead.Appearance.ForeColor = UiTheme.NavyDark;
         pnlBottomRight.Controls.Add(lblAnnHead);
 
         var anns = _planner.GetAnnouncements().Take(2).ToList();
         int ay = 48;
         foreach (var a in anns)
         {
-            var lblA = new LabelControl
+            var lblA = new Label
             {
                 Text = $"📢 {a.Title}: {a.Content}",
-                Location = new Point(20, ay),
-                AutoSizeMode = LabelAutoSizeMode.Vertical,
-                Width = rightW - 40
+                Location = new Point(18, ay),
+                MaximumSize = new Size(rightW - 38, 0),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9f),
+                ForeColor = UiTheme.TextMain
             };
-            lblA.Appearance.Font = new Font("Segoe UI", 9f);
-            lblA.Appearance.ForeColor = UiTheme.TextMain;
             pnlBottomRight.Controls.Add(lblA);
             ay = lblA.Bottom + 10;
         }
         Controls.Add(pnlBottomRight);
-
-        ResumeLayout(true);
     }
 }
