@@ -247,6 +247,7 @@ public class FrmMain : XtraForm
             next.TopLevel = false;
             next.FormBorderStyle = FormBorderStyle.None;
             next.Dock = DockStyle.Fill;
+            ApplySoftStyleRecursive(next);
             _contentHost.Controls.Add(next);
             _activeView = next;
             next.Show();
@@ -274,6 +275,17 @@ public class FrmMain : XtraForm
             btn.Appearance.BackColor = Color.FromArgb(22, 32, 56);
             btn.Appearance.ForeColor = Color.FromArgb(203, 213, 225);
             btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+        }
+    }
+
+    private static void ApplySoftStyleRecursive(Control root)
+    {
+        foreach (Control c in root.Controls)
+        {
+            if (c is DevExpress.XtraGrid.GridControl grid && grid.MainView is DevExpress.XtraGrid.Views.Grid.GridView view)
+                UiTheme.StyleGrid(grid, view);
+            if (c.HasChildren)
+                ApplySoftStyleRecursive(c);
         }
     }
 }

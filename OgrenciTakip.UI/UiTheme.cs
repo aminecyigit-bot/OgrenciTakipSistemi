@@ -1,0 +1,94 @@
+﻿using System.Drawing.Drawing2D;
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
+
+namespace OgrenciTakip.UI;
+
+public static class UiTheme
+{
+    public static readonly Color NavyDark = Color.FromArgb(22, 32, 56);
+    public static readonly Color NavySoft = Color.FromArgb(36, 52, 86);
+    public static readonly Color PageBg = Color.FromArgb(243, 245, 249);
+    public static readonly Color BorderSoft = Color.FromArgb(222, 228, 238);
+    public static readonly Color TextMain = Color.FromArgb(28, 38, 60);
+    public static readonly Color TextMuted = Color.FromArgb(100, 116, 139);
+
+    public static void ApplyRoundCorners(Control control, int radius = 16)
+    {
+        void UpdateRegion()
+        {
+            if (control.Width <= 0 || control.Height <= 0) return;
+            using var path = CreateRoundPath(new Rectangle(0, 0, control.Width, control.Height), radius);
+            control.Region = new Region(path);
+        }
+
+        UpdateRegion();
+        control.Resize += (_, _) => UpdateRegion();
+    }
+
+    public static GraphicsPath CreateRoundPath(Rectangle rect, int radius)
+    {
+        int d = Math.Max(2, radius * 2);
+        var path = new GraphicsPath();
+        path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+        path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+        path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    public static void StyleGrid(GridControl grid, GridView view)
+    {
+        grid.LookAndFeel.UseDefaultLookAndFeel = false;
+        grid.LookAndFeel.Style = DevExpress.LookAndFeel.LookAndFeelStyle.Flat;
+
+        view.OptionsView.ShowIndicator = false;
+        view.OptionsView.ShowVerticalLines = DevExpress.Utils.DefaultBoolean.False;
+        view.OptionsView.ShowHorizontalLines = DevExpress.Utils.DefaultBoolean.True;
+        view.OptionsView.EnableAppearanceEvenRow = true;
+        view.RowHeight = 34;
+        view.ColumnPanelRowHeight = 38;
+
+        view.Appearance.HeaderPanel.BackColor = Color.FromArgb(236, 240, 248);
+        view.Appearance.HeaderPanel.ForeColor = NavyDark;
+        view.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        view.Appearance.HeaderPanel.Options.UseBackColor = true;
+        view.Appearance.HeaderPanel.Options.UseForeColor = true;
+        view.Appearance.HeaderPanel.Options.UseFont = true;
+
+        view.Appearance.Row.BackColor = Color.White;
+        view.Appearance.Row.ForeColor = TextMain;
+        view.Appearance.Row.Font = new Font("Segoe UI", 9.5f);
+        view.Appearance.Row.Options.UseBackColor = true;
+        view.Appearance.Row.Options.UseForeColor = true;
+        view.Appearance.Row.Options.UseFont = true;
+
+        view.Appearance.EvenRow.BackColor = Color.FromArgb(249, 250, 253);
+        view.Appearance.EvenRow.Options.UseBackColor = true;
+
+        view.Appearance.FocusedRow.BackColor = Color.FromArgb(224, 236, 255);
+        view.Appearance.FocusedRow.ForeColor = NavyDark;
+        view.Appearance.FocusedRow.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        view.Appearance.FocusedRow.Options.UseBackColor = true;
+        view.Appearance.FocusedRow.Options.UseForeColor = true;
+        view.Appearance.FocusedRow.Options.UseFont = true;
+
+        view.Appearance.HorzLine.BackColor = Color.FromArgb(234, 238, 245);
+        view.Appearance.HorzLine.Options.UseBackColor = true;
+    }
+
+    public static void StyleInput(TextEdit edit, Color borderColor, Color backColor)
+    {
+        edit.Properties.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple;
+        edit.Properties.Appearance.BackColor = backColor;
+        edit.Properties.Appearance.ForeColor = TextMain;
+        edit.Properties.Appearance.Font = new Font("Segoe UI", 10.5f);
+        edit.Properties.Appearance.BorderColor = borderColor;
+        edit.Properties.Appearance.Options.UseBackColor = true;
+        edit.Properties.Appearance.Options.UseForeColor = true;
+        edit.Properties.Appearance.Options.UseFont = true;
+        edit.Properties.Appearance.Options.UseBorderColor = true;
+    }
+}

@@ -1,5 +1,4 @@
 ﻿using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.Controls;
 using OgrenciTakip.Business;
 using OgrenciTakip.Business.Services;
 using OgrenciTakip.Data.Entities;
@@ -8,130 +7,308 @@ namespace OgrenciTakip.UI;
 
 public class FrmLogin : XtraForm
 {
-    // Deneme hesapları panelini göstermek/gizlemek için. Teslimden önce istersen false yap.
-    private static readonly bool ShowDemoAccounts = true;
-    private static readonly UserRole[] Roles = { UserRole.Student, UserRole.Coach, UserRole.Admin };
+    public UserSession? Session { get; private set; }
 
     private readonly IAuthService _auth;
-    private readonly RadioGroup _rgRole = new();
+
+    private readonly Panel _cardRoot = new();
+    private readonly Panel _roleBar = new();
+    private readonly Panel _formCard = new();
+    private readonly Panel _studentModeBar = new();
+
+    private readonly SimpleButton _btnRoleStudent = new();
+    private readonly SimpleButton _btnRoleCoach = new();
+    private readonly SimpleButton _btnRoleAdmin = new();
+
+    private readonly SimpleButton _btnStudentByNo = new();
+    private readonly SimpleButton _btnStudentByMail = new();
+
+    private readonly LabelControl _lblRoleHint = new();
     private readonly LabelControl _lblIdentifier = new();
     private readonly TextEdit _txtIdentifier = new();
     private readonly TextEdit _txtPassword = new();
     private readonly SimpleButton _btnLogin = new();
-    private readonly LabelControl _lblError = new();
+    private readonly SimpleButton _btnFillDemo = new();
 
-    public UserSession? Session { get; private set; }
+    private UserRole _selectedRole = UserRole.Student;
+    private bool _studentLoginWithNumber = true;
 
     public FrmLogin(IAuthService auth)
     {
         _auth = auth;
 
-        Text = "Öğrenci Takip - Giriş";
-        ClientSize = new Size(460, ShowDemoAccounts ? 500 : 330);
-        StartPosition = FormStartPosition.CenterScreen;
+        Text = "Öğrenci Takip Sistemi — Giriş";
+        ClientSize = new Size(490, 595);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(234, 239, 247);
 
-        var lblTitle = new LabelControl { Text = "Öğrenci Takip Sistemi", Location = new Point(20, 15) };
-        lblTitle.Appearance.Font = new Font("Segoe UI", 14, FontStyle.Bold);
+        // Ana beyaz oval kapsayıcı kart
+        _cardRoot.SetBounds(24, 20, 442, 555);
+        _cardRoot.BackColor = Color.White;
+        UiTheme.ApplyRoundCorners(_cardRoot, 22);
 
-        var lblType = new LabelControl { Text = "Giriş türü", Location = new Point(20, 55) };
-        _rgRole.SetBounds(20, 75, 420, 30);
-        _rgRole.Properties.Columns = 3;
-        _rgRole.Properties.BorderStyle = BorderStyles.NoBorder;
-        _rgRole.Properties.Items.AddRange(new RadioGroupItem[]
+        var lblBrand = new LabelControl
         {
-            new RadioGroupItem(UserRole.Student, "Öğrenci"),
-            new RadioGroupItem(UserRole.Coach, "Koç"),
-            new RadioGroupItem(UserRole.Admin, "Yönetici")
-        });
-        _rgRole.SelectedIndex = 0;
+            Text = "Öğrenci Takip Sistemi",
+            Location = new Point(28, 24),
+            AutoSizeMode = LabelAutoSizeMode.Horizontal
+        };
+        lblBrand.Appearance.Font = new Font("Segoe UI", 17, FontStyle.Bold);
+        lblBrand.Appearance.ForeColor = UiTheme.NavyDark;
 
-        _lblIdentifier.Location = new Point(20, 120);
-        _txtIdentifier.SetBounds(20, 142, 420, 24);
+        var lblSub = new LabelControl
+        {
+            Text = "Devam etmek için giriş türünü seçin",
+            Location = new Point(30, 58),
+            AutoSizeMode = LabelAutoSizeMode.Horizontal
+        };
+        lblSub.Appearance.Font = new Font("Segoe UI", 9.5f);
+        lblSub.Appearance.ForeColor = UiTheme.TextMuted;
 
-        var lblPassword = new LabelControl { Text = "Parola", Location = new Point(20, 180) };
-        _txtPassword.SetBounds(20, 202, 420, 24);
+        // 1. Rol Seçim Çubuğu (Öğrenci / Koç / Yönetici)
+        _roleBar.SetBounds(26, 92, 390, 48);
+        _roleBar.BackColor = Color.FromArgb(241, 245, 249);
+        _roleBar.Padding = new Padding(4);
+        UiTheme.ApplyRoundCorners(_roleBar, 16);
+
+        SetupRoleTab(_btnRoleStudent, "🎓 Öğrenci", 4, UserRole.Student);
+        SetupRoleTab(_btnRoleCoach, "🧭 Koç", 132, UserRole.Coach);
+        SetupRoleTab(_btnRoleAdmin, "🛡️ Yönetici", 260, UserRole.Admin);
+        _roleBar.Controls.AddRange(new Control[] { _btnRoleStudent, _btnRoleCoach, _btnRoleAdmin });
+
+        // 2. Seçili role göre renklenen oval giriş kartı
+        _formCard.SetBounds(26, 152, 390, 315);
+        UiTheme.ApplyRoundCorners(_formCard, 20);
+
+        _lblRoleHint.Location = new Point(20, 16);
+        _lblRoleHint.AutoSizeMode = LabelAutoSizeMode.Horizontal;
+        _lblRoleHint.Appearance.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+
+        // Öğrenciye özel alt geçiş (Öğrenci No ile Giriş / E-posta ile Giriş)
+        _studentModeBar.SetBounds(20, 46, 350, 38);
+        _studentModeBar.BackColor = Color.White;
+        UiTheme.ApplyRoundCorners(_studentModeBar, 13);
+
+        _btnStudentByNo.Text = "Öğrenci No ile Giriş";
+        _btnStudentByNo.SetBounds(4, 4, 170, 30);
+        _btnStudentByNo.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        _btnStudentByNo.Cursor = Cursors.Hand;
+        UiTheme.ApplyRoundCorners(_btnStudentByNo, 10);
+        _btnStudentByNo.Click += (_, _) =>
+        {
+            _studentLoginWithNumber = true;
+            ApplyRoleTheme();
+        };
+
+        _btnStudentByMail.Text = "E-posta ile Giriş";
+        _btnStudentByMail.SetBounds(176, 4, 170, 30);
+        _btnStudentByMail.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        _btnStudentByMail.Cursor = Cursors.Hand;
+        UiTheme.ApplyRoundCorners(_btnStudentByMail, 10);
+        _btnStudentByMail.Click += (_, _) =>
+        {
+            _studentLoginWithNumber = false;
+            ApplyRoleTheme();
+        };
+        _studentModeBar.Controls.AddRange(new Control[] { _btnStudentByNo, _btnStudentByMail });
+
+        _lblIdentifier.Location = new Point(22, 96);
+        _lblIdentifier.AutoSizeMode = LabelAutoSizeMode.Horizontal;
+        _lblIdentifier.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+
+        _txtIdentifier.SetBounds(20, 118, 350, 34);
+        UiTheme.ApplyRoundCorners(_txtIdentifier, 11);
+
+        var lblPass = new LabelControl
+        {
+            Text = "Parola",
+            Location = new Point(22, 162),
+            AutoSizeMode = LabelAutoSizeMode.Horizontal
+        };
+        lblPass.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        lblPass.Appearance.ForeColor = UiTheme.TextMain;
+
+        _txtPassword.SetBounds(20, 184, 350, 34);
         _txtPassword.Properties.UseSystemPasswordChar = true;
-
-        _lblError.AutoSizeMode = LabelAutoSizeMode.Vertical;
-        _lblError.Location = new Point(20, 235);
-        _lblError.Width = 420;
-        _lblError.Appearance.ForeColor = Color.Firebrick;
+        UiTheme.ApplyRoundCorners(_txtPassword, 11);
 
         _btnLogin.Text = "Giriş Yap";
-        _btnLogin.SetBounds(20, 275, 420, 40);
-        _btnLogin.Click += OnLoginClick;
-        AcceptButton = _btnLogin;
+        _btnLogin.SetBounds(20, 238, 350, 46);
+        _btnLogin.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        _btnLogin.Appearance.ForeColor = Color.White;
+        _btnLogin.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
+        _btnLogin.Cursor = Cursors.Hand;
+        UiTheme.ApplyRoundCorners(_btnLogin, 15);
+        _btnLogin.Click += (_, _) => DoLogin();
 
-        Controls.AddRange(new Control[]
+        _formCard.Controls.AddRange(new Control[]
         {
-            lblTitle, lblType, _rgRole, _lblIdentifier, _txtIdentifier,
-            lblPassword, _txtPassword, _lblError, _btnLogin
+            _lblRoleHint, _studentModeBar, _lblIdentifier, _txtIdentifier, lblPass, _txtPassword, _btnLogin
         });
 
-        if (ShowDemoAccounts)
+        // 3. Alt Kısım: Hızlı Deneme Hesabı Doldurma Butonu
+        _btnFillDemo.SetBounds(26, 482, 390, 44);
+        _btnFillDemo.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        _btnFillDemo.Appearance.BackColor = Color.FromArgb(241, 245, 249);
+        _btnFillDemo.Appearance.ForeColor = UiTheme.NavyDark;
+        _btnFillDemo.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        _btnFillDemo.Cursor = Cursors.Hand;
+        UiTheme.ApplyRoundCorners(_btnFillDemo, 14);
+        _btnFillDemo.Click += (_, _) => FillDemoCredentials();
+
+        _cardRoot.Controls.AddRange(new Control[]
         {
-            var lblDemo = new LabelControl
-            {
-                Text = "Deneme hesapları (butona tıklayınca alanlar dolar):",
-                Location = new Point(20, 335)
-            };
-            Controls.Add(lblDemo);
+            lblBrand, lblSub, _roleBar, _formCard, _btnFillDemo
+        });
 
-            int y = 362;
-            foreach (var account in DemoData.Accounts)
-            {
-                var acc = account;
+        Controls.Add(_cardRoot);
+        AcceptButton = _btnLogin;
 
-                var btn = new SimpleButton { Text = acc.Label };
-                btn.SetBounds(20, y, 90, 28);
-                btn.Click += (s, e) => FillDemo(acc.Role, acc.Email, acc.Password);
+        ApplyRoleTheme();
+    }
 
-                string extra = acc.Role == UserRole.Student && DemoData.StudentNumber.Length > 0
-                    ? $"   (öğrenci no: {DemoData.StudentNumber})"
-                    : string.Empty;
-                var lbl = new LabelControl
-                {
-                    Text = $"{acc.Email} / {acc.Password}{extra}",
-                    Location = new Point(120, y + 6)
-                };
+    private void SetupRoleTab(SimpleButton btn, string text, int x, UserRole role)
+    {
+        btn.Text = text;
+        btn.SetBounds(x, 4, 126, 40);
+        btn.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        btn.Cursor = Cursors.Hand;
+        UiTheme.ApplyRoundCorners(btn, 13);
+        btn.Click += (_, _) =>
+        {
+            _selectedRole = role;
+            _txtIdentifier.Text = string.Empty;
+            _txtPassword.Text = string.Empty;
+            ApplyRoleTheme();
+        };
+    }
 
-                Controls.AddRange(new Control[] { btn, lbl });
-                y += 38;
-            }
+    private void ApplyRoleTheme()
+    {
+        // Seçili role göre uyumlu, göz yormayan ana ve yumuşak arka plan renkleri
+        Color accent;
+        Color softCardBg;
+        Color inputBorder;
+
+        if (_selectedRole == UserRole.Coach)
+        {
+            accent = Color.FromArgb(37, 99, 235);         // Koç: Net Mavi
+            softCardBg = Color.FromArgb(232, 241, 255);   // Yumuşak Buz Mavisi zemin
+            inputBorder = Color.FromArgb(147, 197, 253);
+            _lblRoleHint.Text = "🧭 Koç Giriş Paneli";
+        }
+        else if (_selectedRole == UserRole.Admin)
+        {
+            accent = Color.FromArgb(30, 41, 59);          // Yönetici: Koyu Arduvaz Lacivert
+            softCardBg = Color.FromArgb(233, 238, 246);   // Yumuşak Arduvaz zemin
+            inputBorder = Color.FromArgb(148, 163, 184);
+            _lblRoleHint.Text = "🛡️ Yönetici Giriş Paneli";
+        }
+        else
+        {
+            accent = Color.FromArgb(234, 88, 12);         // Öğrenci: Sıcak Turuncu
+            softCardBg = Color.FromArgb(255, 243, 232);   // Yumuşak Şeftali/Krem zemin
+            inputBorder = Color.FromArgb(253, 186, 116);
+            _lblRoleHint.Text = "🎓 Öğrenci Giriş Paneli";
         }
 
-        _rgRole.SelectedIndexChanged += (s, e) => OnRoleChanged();
-        OnRoleChanged();
-    }
+        StyleTab(_btnRoleStudent, _selectedRole == UserRole.Student, accent);
+        StyleTab(_btnRoleCoach, _selectedRole == UserRole.Coach, accent);
+        StyleTab(_btnRoleAdmin, _selectedRole == UserRole.Admin, accent);
 
-    private void OnRoleChanged()
-    {
-        bool isStudent = Roles[_rgRole.SelectedIndex] == UserRole.Student;
-        _lblIdentifier.Text = isStudent ? "E-posta veya öğrenci numarası" : "E-posta";
-        _lblError.Text = string.Empty;
-    }
+        _formCard.BackColor = softCardBg;
+        _lblRoleHint.Appearance.ForeColor = accent;
+        _lblIdentifier.Appearance.ForeColor = UiTheme.TextMain;
+        _btnLogin.Appearance.BackColor = accent;
 
-    private void FillDemo(UserRole role, string email, string password)
-    {
-        _rgRole.SelectedIndex = Array.IndexOf(Roles, role);
-        _txtIdentifier.Text = email;
-        _txtPassword.Text = password;
-        _lblError.Text = string.Empty;
-        _btnLogin.Focus();
-    }
+        UiTheme.StyleInput(_txtIdentifier, inputBorder, Color.White);
+        UiTheme.StyleInput(_txtPassword, inputBorder, Color.White);
 
-    private void OnLoginClick(object? sender, EventArgs e)
-    {
-        var role = Roles[_rgRole.SelectedIndex];
-        var result = _auth.Login(_txtIdentifier.Text, _txtPassword.Text, role);
+        // Öğrenciye özel 2 giriş modu düzeni
+        bool isStudent = _selectedRole == UserRole.Student;
+        _studentModeBar.Visible = isStudent;
 
-        if (!result.Success)
+        if (isStudent)
         {
-            _lblError.Text = result.Message;
-            _txtPassword.Text = string.Empty;
-            _txtPassword.Focus();
+            StyleSubMode(_btnStudentByNo, _studentLoginWithNumber, accent);
+            StyleSubMode(_btnStudentByMail, !_studentLoginWithNumber, accent);
+
+            _lblIdentifier.Location = new Point(22, 96);
+            _txtIdentifier.Location = new Point(20, 118);
+            _lblIdentifier.Text = _studentLoginWithNumber ? "Öğrenci Numarası" : "Öğrenci E-posta Adresi";
+            _txtIdentifier.Properties.NullValuePrompt = _studentLoginWithNumber
+                ? "Örn: 20260001"
+                : "Örn: ogrenci@ogrenci.local";
+            _btnFillDemo.Text = _studentLoginWithNumber
+                ? "⚡ Demo Öğrenci Bilgilerini Doldur (Öğrenci No)"
+                : "⚡ Demo Öğrenci Bilgilerini Doldur (E-posta)";
+        }
+        else
+        {
+            _lblIdentifier.Location = new Point(22, 62);
+            _txtIdentifier.Location = new Point(20, 84);
+            _lblIdentifier.Text = _selectedRole == UserRole.Coach ? "Koç E-posta Adresi" : "Yönetici E-posta Adresi";
+            _txtIdentifier.Properties.NullValuePrompt = _selectedRole == UserRole.Coach
+                ? "Örn: koc@ogrenci.local"
+                : "Örn: admin@ogrenci.local";
+            _btnFillDemo.Text = _selectedRole == UserRole.Coach
+                ? "⚡ Demo Koç Hesabını Doldur"
+                : "⚡ Demo Yönetici Hesabını Doldur";
+        }
+    }
+
+    private static void StyleTab(SimpleButton btn, bool active, Color activeColor)
+    {
+        if (active)
+        {
+            btn.Appearance.BackColor = activeColor;
+            btn.Appearance.ForeColor = Color.White;
+            btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        }
+        else
+        {
+            btn.Appearance.BackColor = Color.FromArgb(241, 245, 249);
+            btn.Appearance.ForeColor = UiTheme.TextMuted;
+            btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+        }
+    }
+
+    private static void StyleSubMode(SimpleButton btn, bool active, Color accent)
+    {
+        if (active)
+        {
+            btn.Appearance.BackColor = accent;
+            btn.Appearance.ForeColor = Color.White;
+            btn.Appearance.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+        }
+        else
+        {
+            btn.Appearance.BackColor = Color.White;
+            btn.Appearance.ForeColor = UiTheme.TextMuted;
+            btn.Appearance.Font = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+        }
+    }
+
+    private void FillDemoCredentials()
+    {
+        var account = DemoData.Accounts.First(a => a.Role == _selectedRole);
+        if (_selectedRole == UserRole.Student && _studentLoginWithNumber && !string.IsNullOrEmpty(DemoData.StudentNumber))
+            _txtIdentifier.Text = DemoData.StudentNumber;
+        else
+            _txtIdentifier.Text = account.Email;
+
+        _txtPassword.Text = account.Password;
+    }
+
+    private void DoLogin()
+    {
+        var result = _auth.Login(_txtIdentifier.Text, _txtPassword.Text, _selectedRole);
+        if (!result.Success || result.Session is null)
+        {
+            XtraMessageBox.Show(result.Message, "Giriş Başarısız",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -140,3 +317,4 @@ public class FrmLogin : XtraForm
         Close();
     }
 }
+
