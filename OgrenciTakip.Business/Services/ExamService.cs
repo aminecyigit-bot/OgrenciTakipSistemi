@@ -22,13 +22,9 @@ public class ExamService : IExamService
             .AsQueryable();
 
         if (session.IsStudent)
-        {
             query = query.Where(x => x.StudentProfile.UserId == session.Id);
-        }
         else if (session.IsCoach)
-        {
             query = query.Where(x => x.StudentProfile.Assignments.Any(a => a.CoachId == session.Id));
-        }
 
         return query
             .OrderByDescending(x => x.ExamDate)
@@ -40,6 +36,8 @@ public class ExamService : IExamService
                 x.ExamDate,
                 x.ExamName,
                 x.ExamType,
+                string.IsNullOrWhiteSpace(x.Field) ? "-" : x.Field,
+                x.TotalQuestions > 0 ? x.TotalQuestions : x.CorrectCount + x.WrongCount + x.BlankCount,
                 x.CorrectCount,
                 x.WrongCount,
                 x.BlankCount,
@@ -47,7 +45,7 @@ public class ExamService : IExamService
             .ToList();
     }
 
-    public OperationResult AddResult(UserSession session, string examName, string examType, DateTime date, int correct, int wrong, int blank)
+    public OperationResult AddResult(UserSession session, string examName, string examType, string? field, DateTime date, int totalQuestions, int correct, int wrong)
     {
         if (!session.IsStudent)
             throw new UnauthorizedAccessException("Yalnızca öğrenci hesapları deneme sonucu girebilir.");
@@ -61,12 +59,26 @@ public class ExamService : IExamService
             return new OperationResult(false, "Deneme adı boş olamaz.");
         if (date.Date > DateTime.Today)
             return new OperationResult(false, "Gelecek tarihli deneme girilemez.");
-        if (correct < 0 || wrong < 0 || blank < 0)
-            return new OperationResult(false, "Doğru, yanlış ve boş sayıları negatif olamaz.");
-        if (correct + wrong + blank == 0)
-            return new OperationResult(false, "Toplam soru sayısı en az 1 olmalıdır.");
+        if (correct < 0 || wrong < 0)
+            return new OperationResult(false, "Doğru ve yanlış sayıları negatif olamaz.");
 
         var strategy = ExamScoringFactory.Resolve(examType);
+        int resolvedTotal = strategy.FixedTotalQuestions ?? totalQuestions;
+
+        if (resolvedTotal < 1)
+            return new OperationResult(false, "Toplam soru sayısı en az 1 olmalıdır.");
+        if (correct + wrong > resolvedTotal)
+            return new OperationResult(false, $"Doğru + Yanlış toplamı ({correct + wrong}), sınavın toplam soru sayısını ({resolvedTotal}) aşamaz.");
+
+        string? resolvedField = null;
+        if (strategy.RequiresField)
+        {
+            resolvedField = (field ?? string.Empty).Trim();
+            if (resolvedField.Length == 0)
+                return new OperationResult(false, $"{strategy.ExamType} sınavı için alan seçimi (Sayısal, Eşit Ağırlık, Sözel, Dil) zorunludur.");
+        }
+
+        int blank = resolvedTotal - (correct + wrong);
         double net = strategy.CalculateNet(correct, wrong);
 
         _db.ExamResults.Add(new ExamResult
@@ -74,7 +86,9 @@ public class ExamService : IExamService
             StudentProfileId = profile.Id,
             ExamName = examName,
             ExamType = strategy.ExamType,
+            Field = resolvedField,
             ExamDate = date.Date,
+            TotalQuestions = resolvedTotal,
             CorrectCount = correct,
             WrongCount = wrong,
             BlankCount = blank,
@@ -82,7 +96,7 @@ public class ExamService : IExamService
         });
         _db.SaveChanges();
 
-        return new OperationResult(true, $"Deneme kaydedildi. Hesaplanan Net ({strategy.RuleDescription}): {net:F2}");
+        return new OperationResult(true, $"Deneme kaydedildi. Boş: {blank} | Hesaplanan Net: {net:F2}");
     }
 
     public OperationResult DeleteResult(UserSession session, int resultId)

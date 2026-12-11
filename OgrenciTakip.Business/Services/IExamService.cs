@@ -7,6 +7,8 @@ public sealed record ExamResultItem(
     DateTime ExamDate,
     string ExamName,
     string ExamType,
+    string Field,
+    int TotalQuestions,
     int CorrectCount,
     int WrongCount,
     int BlankCount,
@@ -15,6 +17,6 @@ public sealed record ExamResultItem(
 public interface IExamService
 {
     IReadOnlyList<ExamResultItem> GetResults(UserSession session);
-    OperationResult AddResult(UserSession session, string examName, string examType, DateTime date, int correct, int wrong, int blank);
+    OperationResult AddResult(UserSession session, string examName, string examType, string? field, DateTime date, int totalQuestions, int correct, int wrong);
     OperationResult DeleteResult(UserSession session, int resultId);
 }

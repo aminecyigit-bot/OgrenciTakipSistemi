@@ -107,7 +107,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ExamResult>(e =>
         {
             e.Property(x => x.ExamName).IsRequired().HasMaxLength(120);
-            e.Property(x => x.ExamType).IsRequired().HasMaxLength(20);
+            e.Property(x => x.ExamType).IsRequired().HasMaxLength(20); e.Property(x => x.Field).HasMaxLength(30);
             e.HasOne(x => x.StudentProfile)
              .WithMany()
              .HasForeignKey(x => x.StudentProfileId)
@@ -116,3 +116,4 @@ public class AppDbContext : DbContext
         });
     }
 }
+

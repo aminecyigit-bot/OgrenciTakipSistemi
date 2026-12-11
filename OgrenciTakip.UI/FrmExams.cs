@@ -14,10 +14,12 @@ public class FrmExams : XtraForm
 
     private readonly TextEdit _txtName = new();
     private readonly ComboBoxEdit _cmbType = new();
+    private readonly ComboBoxEdit _cmbField = new();
     private readonly DateEdit _dtDate = new();
+    private readonly SpinEdit _spnTotal = new();
     private readonly SpinEdit _spnCorrect = new();
     private readonly SpinEdit _spnWrong = new();
-    private readonly SpinEdit _spnBlank = new();
+    private readonly TextEdit _txtBlank = new();
     private readonly LabelControl _lblPreview = new();
     private readonly LabelControl _lblSummary = new();
 
@@ -30,62 +32,74 @@ public class FrmExams : XtraForm
         _session = session;
 
         Text = session.IsStudent ? "Deneme Sınavlarım" : "Deneme Sonuçları ve Performans";
-        ClientSize = new Size(980, 620);
+        ClientSize = new Size(1040, 640);
 
-        int gridTop = 56;
+        PanelControl? pnlEntry = null;
 
-        // Öğrenci ise üstte yeni deneme giriş paneli göster
         if (session.IsStudent)
         {
-            var pnlEntry = new PanelControl { Dock = DockStyle.Top, Height = 128 };
+            pnlEntry = new PanelControl { Dock = DockStyle.Top, Height = 128 };
 
-            var lblName = new LabelControl { Text = "Deneme Adı", Location = new Point(16, 12) };
-            _txtName.SetBounds(16, 32, 230, 24);
+            var lblName = new LabelControl { Text = "Deneme Adı", Location = new Point(14, 12) };
+            _txtName.SetBounds(14, 32, 195, 24);
 
-            var lblType = new LabelControl { Text = "Sınav Türü (Strateji)", Location = new Point(256, 12) };
-            _cmbType.SetBounds(256, 32, 115, 24);
+            var lblType = new LabelControl { Text = "Sınav Türü", Location = new Point(217, 12) };
+            _cmbType.SetBounds(217, 32, 95, 24);
             _cmbType.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             _cmbType.Properties.Items.AddRange(ExamScoringFactory.All.Select(s => s.ExamType).ToArray());
             _cmbType.SelectedIndex = 0;
 
-            var lblDate = new LabelControl { Text = "Tarih", Location = new Point(381, 12) };
-            _dtDate.SetBounds(381, 32, 115, 24);
+            var lblField = new LabelControl { Text = "Alan (AYT)", Location = new Point(320, 12) };
+            _cmbField.SetBounds(320, 32, 120, 24);
+            _cmbField.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+            _cmbField.Properties.Items.AddRange(ExamScoringFactory.AytFields);
+            _cmbField.SelectedIndex = 0;
+            _cmbField.Enabled = false;
+
+            var lblDate = new LabelControl { Text = "Tarih", Location = new Point(448, 12) };
+            _dtDate.SetBounds(448, 32, 105, 24);
             _dtDate.DateTime = DateTime.Today;
 
-            var lblCorrect = new LabelControl { Text = "Doğru", Location = new Point(506, 12) };
-            SetupSpin(_spnCorrect, 506, 32);
+            var lblTotal = new LabelControl { Text = "Toplam", Location = new Point(561, 12) };
+            SetupSpin(_spnTotal, 561, 32, 65, 120);
 
-            var lblWrong = new LabelControl { Text = "Yanlış", Location = new Point(586, 12) };
-            SetupSpin(_spnWrong, 586, 32);
+            var lblCorrect = new LabelControl { Text = "Doğru", Location = new Point(634, 12) };
+            SetupSpin(_spnCorrect, 634, 32, 65, 0);
 
-            var lblBlank = new LabelControl { Text = "Boş", Location = new Point(666, 12) };
-            SetupSpin(_spnBlank, 666, 32);
+            var lblWrong = new LabelControl { Text = "Yanlış", Location = new Point(707, 12) };
+            SetupSpin(_spnWrong, 707, 32, 65, 0);
+
+            var lblBlank = new LabelControl { Text = "Boş (Oto)", Location = new Point(780, 12) };
+            _txtBlank.SetBounds(780, 32, 65, 24);
+            _txtBlank.Properties.ReadOnly = true;
+            _txtBlank.Properties.Appearance.BackColor = Color.FromArgb(238, 242, 248);
+            _txtBlank.Properties.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            _txtBlank.Properties.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
 
             var btnSave = new SimpleButton { Text = "Denemeyi Kaydet" };
-            btnSave.SetBounds(752, 26, 155, 34);
+            btnSave.SetBounds(856, 26, 150, 34);
             btnSave.Appearance.BackColor = Color.FromArgb(30, 100, 200);
             btnSave.Appearance.ForeColor = Color.White;
             btnSave.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             btnSave.Click += (s, e) => SaveExam();
 
-            _lblPreview.Location = new Point(16, 72);
+            _lblPreview.Location = new Point(14, 72);
             _lblPreview.AutoSizeMode = LabelAutoSizeMode.Horizontal;
             _lblPreview.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            _lblPreview.Appearance.ForeColor = Color.FromArgb(22, 130, 95);
 
-            _cmbType.SelectedIndexChanged += (s, e) => UpdatePreview();
+            _cmbType.SelectedIndexChanged += (s, e) => OnExamTypeChanged();
+            _spnTotal.EditValueChanged += (s, e) => UpdatePreview();
             _spnCorrect.EditValueChanged += (s, e) => UpdatePreview();
             _spnWrong.EditValueChanged += (s, e) => UpdatePreview();
 
             pnlEntry.Controls.AddRange(new Control[]
             {
-                lblName, _txtName, lblType, _cmbType, lblDate, _dtDate,
-                lblCorrect, _spnCorrect, lblWrong, _spnWrong, lblBlank, _spnBlank,
-                btnSave, _lblPreview
+                lblName, _txtName, lblType, _cmbType, lblField, _cmbField, lblDate, _dtDate,
+                lblTotal, _spnTotal, lblCorrect, _spnCorrect, lblWrong, _spnWrong,
+                lblBlank, _txtBlank, btnSave, _lblPreview
             });
 
-            Controls.Add(pnlEntry);
-            UpdatePreview();
+            OnExamTypeChanged();
         }
 
         // Araç çubuğu (Özet + Sil + Excel'e Aktar)
@@ -97,7 +111,7 @@ public class FrmExams : XtraForm
         _lblSummary.Appearance.ForeColor = Color.FromArgb(24, 42, 74);
 
         var btnExcel = new SimpleButton { Text = "Excel'e Aktar (.xlsx)" };
-        btnExcel.SetBounds(760, 8, 165, 32);
+        btnExcel.SetBounds(840, 8, 165, 32);
         btnExcel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnExcel.Appearance.BackColor = Color.FromArgb(22, 135, 85);
         btnExcel.Appearance.ForeColor = Color.White;
@@ -109,7 +123,7 @@ public class FrmExams : XtraForm
         if (session.IsStudent || session.IsAdmin)
         {
             var btnDelete = new SimpleButton { Text = "Seçili Kaydı Sil" };
-            btnDelete.SetBounds(615, 8, 135, 32);
+            btnDelete.SetBounds(695, 8, 135, 32);
             btnDelete.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnDelete.Click += (s, e) => DeleteSelected();
             pnlTools.Controls.Add(btnDelete);
@@ -136,6 +150,8 @@ public class FrmExams : XtraForm
 
         _view.Columns.AddVisible(nameof(ExamResultItem.ExamName), "Deneme Adı");
         _view.Columns.AddVisible(nameof(ExamResultItem.ExamType), "Tür");
+        _view.Columns.AddVisible(nameof(ExamResultItem.Field), "Alan");
+        _view.Columns.AddVisible(nameof(ExamResultItem.TotalQuestions), "Toplam");
         _view.Columns.AddVisible(nameof(ExamResultItem.CorrectCount), "Doğru");
         _view.Columns.AddVisible(nameof(ExamResultItem.WrongCount), "Yanlış");
         _view.Columns.AddVisible(nameof(ExamResultItem.BlankCount), "Boş");
@@ -146,27 +162,60 @@ public class FrmExams : XtraForm
 
         Controls.Add(_grid);
         Controls.Add(pnlTools);
-        // Öğrenci giriş paneli varsa en üste yerleştir
-        if (Controls.Count > 2)
-            Controls[0].BringToFront();
+        if (pnlEntry is not null)
+            Controls.Add(pnlEntry);
 
         Load += (s, e) => LoadData();
     }
 
-    private static void SetupSpin(SpinEdit spn, int x, int y)
+    private static void SetupSpin(SpinEdit spn, int x, int y, int width, int initialValue)
     {
-        spn.SetBounds(x, y, 70, 24);
+        spn.SetBounds(x, y, width, 24);
         spn.Properties.IsFloatValue = false;
         spn.Properties.MinValue = 0;
         spn.Properties.MaxValue = 300;
-        spn.Value = 0;
+        spn.Value = initialValue;
+    }
+
+    private void OnExamTypeChanged()
+    {
+        var strategy = ExamScoringFactory.Resolve(_cmbType.Text);
+        _cmbField.Enabled = strategy.RequiresField;
+
+        if (strategy.FixedTotalQuestions.HasValue)
+        {
+            _spnTotal.Value = strategy.FixedTotalQuestions.Value;
+            _spnTotal.Enabled = false;
+        }
+        else
+        {
+            _spnTotal.Enabled = true;
+            if (_spnTotal.Value == 0) _spnTotal.Value = 40;
+        }
+
+        UpdatePreview();
     }
 
     private void UpdatePreview()
     {
         var strategy = ExamScoringFactory.Resolve(_cmbType.Text);
-        double net = strategy.CalculateNet((int)_spnCorrect.Value, (int)_spnWrong.Value);
-        _lblPreview.Text = $"Kural: {strategy.RuleDescription}   |   Hesaplanan Net: {net:F2}";
+        int total = strategy.FixedTotalQuestions ?? (int)_spnTotal.Value;
+        int correct = (int)_spnCorrect.Value;
+        int wrong = (int)_spnWrong.Value;
+        int blank = total - (correct + wrong);
+
+        if (blank < 0)
+        {
+            _txtBlank.Text = "HATA";
+            _lblPreview.Appearance.ForeColor = Color.Firebrick;
+            _lblPreview.Text = $"Uyarı: Doğru + Yanlış ({correct + wrong}), toplam soru sayısını ({total}) aşıyor!";
+            return;
+        }
+
+        _txtBlank.Text = blank.ToString();
+        double net = strategy.CalculateNet(correct, wrong);
+        _lblPreview.Appearance.ForeColor = Color.FromArgb(22, 130, 95);
+        _lblPreview.Text = $"Kural: {strategy.RuleDescription}   |   Otomatik Boş: {blank}   |   Hesaplanan Net: {net:F2}";
     }
 
     private void LoadData()
@@ -188,14 +237,16 @@ public class FrmExams : XtraForm
 
     private void SaveExam()
     {
+        string? field = _cmbField.Enabled ? _cmbField.Text : null;
         var result = _exams.AddResult(
             _session,
             _txtName.Text,
             _cmbType.Text,
+            field,
             _dtDate.DateTime,
+            (int)_spnTotal.Value,
             (int)_spnCorrect.Value,
-            (int)_spnWrong.Value,
-            (int)_spnBlank.Value);
+            (int)_spnWrong.Value);
 
         if (!result.Success)
         {
@@ -207,7 +258,7 @@ public class FrmExams : XtraForm
         _txtName.Text = string.Empty;
         _spnCorrect.Value = 0;
         _spnWrong.Value = 0;
-        _spnBlank.Value = 0;
+        UpdatePreview();
         LoadData();
     }
 

@@ -187,10 +187,17 @@ namespace OgrenciTakip.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Field")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("NetScore")
                         .HasColumnType("REAL");
 
                     b.Property<int>("StudentProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TotalQuestions")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("WrongCount")
