@@ -1,6 +1,15 @@
 ﻿namespace OgrenciTakip.Business.Services;
 
-public sealed record UserListItem(int Id, string FullName, string Email, string Role, bool IsActive, DateTime CreatedAt);
+// Grid'de kutucukla düzenlenebilsin diye record değil sınıf.
+public sealed class UserListItem
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
 
 public interface IUserService
 {

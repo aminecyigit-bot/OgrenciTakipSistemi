@@ -12,13 +12,14 @@ public class FrmUserEdit : XtraForm
     private readonly TextEdit _txtEmail = new();
     private readonly TextEdit _txtPassword = new();
     private readonly ComboBoxEdit _cmbRole = new();
+    private readonly TextEdit _txtStudentNo = new();
 
     public FrmUserEdit(IAuthService auth)
     {
         _auth = auth;
 
         Text = "Yeni Kullanıcı";
-        ClientSize = new Size(340, 330);
+        ClientSize = new Size(340, 400);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -41,25 +42,31 @@ public class FrmUserEdit : XtraForm
         _cmbRole.SelectedIndex = Array.IndexOf(roles, nameof(UserRole.Student));
         _cmbRole.SetBounds(20, 216, 300, 24);
 
+        var lblStudentNo = new LabelControl { Text = "Öğrenci No (sadece öğrenci için)", Location = new Point(20, 255) };
+        _txtStudentNo.SetBounds(20, 276, 300, 24);
+        _cmbRole.SelectedIndexChanged += (s, e) =>
+            _txtStudentNo.Enabled = _cmbRole.Text == nameof(UserRole.Student);
+
         var btnSave = new SimpleButton { Text = "Kaydet" };
-        btnSave.SetBounds(20, 265, 145, 38);
+        btnSave.SetBounds(20, 330, 145, 38);
         btnSave.Click += OnSaveClick;
 
         var btnCancel = new SimpleButton { Text = "Vazgeç" };
-        btnCancel.SetBounds(175, 265, 145, 38);
+        btnCancel.SetBounds(175, 330, 145, 38);
         btnCancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
         Controls.AddRange(new Control[]
         {
             lblName, _txtName, lblEmail, _txtEmail, lblPassword, _txtPassword,
-            lblRole, _cmbRole, btnSave, btnCancel
+            lblRole, _cmbRole, lblStudentNo, _txtStudentNo, btnSave, btnCancel
         });
     }
 
     private void OnSaveClick(object? sender, EventArgs e)
     {
         var role = Enum.Parse<UserRole>(_cmbRole.Text);
-        var result = _auth.Register(_txtName.Text, _txtEmail.Text, _txtPassword.Text, role);
+        string? studentNo = role == UserRole.Student ? _txtStudentNo.Text : null;
+        var result = _auth.Register(_txtName.Text, _txtEmail.Text, _txtPassword.Text, role, studentNo);
 
         if (!result.Success)
         {

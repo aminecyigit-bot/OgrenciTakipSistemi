@@ -28,27 +28,41 @@ public class AuthService : IAuthService
         return new UserSession(user.Id, user.FullName, user.Email, user.Role);
     }
 
-    public OperationResult Register(string fullName, string email, string password, UserRole role)
+    public OperationResult Register(string fullName, string email, string password, UserRole role, string? studentNumber = null)
     {
         fullName = (fullName ?? string.Empty).Trim();
         email = (email ?? string.Empty).Trim();
+        studentNumber = studentNumber?.Trim();
 
         if (fullName.Length == 0)
             return new OperationResult(false, "Ad soyad boş olamaz.");
-        if (!email.Contains('@'))
-            return new OperationResult(false, "Geçerli bir e-posta girin.");
+        if (!EmailValidator.TryValidate(email, out string emailError))
+            return new OperationResult(false, emailError);
         if (string.IsNullOrEmpty(password) || password.Length < 6)
             return new OperationResult(false, "Parola en az 6 karakter olmalı.");
         if (_db.Users.Any(u => u.Email == email))
             return new OperationResult(false, "Bu e-posta zaten kayıtlı.");
 
-        _db.Users.Add(new User
+        if (role == UserRole.Student)
+        {
+            if (string.IsNullOrEmpty(studentNumber))
+                return new OperationResult(false, "Öğrenci numarası boş olamaz.");
+            if (_db.StudentProfiles.Any(s => s.StudentNumber == studentNumber))
+                return new OperationResult(false, "Bu öğrenci numarası zaten kayıtlı.");
+        }
+
+        var user = new User
         {
             FullName = fullName,
             Email = email,
             PasswordHash = PasswordHasher.Hash(password),
             Role = role
-        });
+        };
+
+        if (role == UserRole.Student)
+            user.StudentProfile = new StudentProfile { StudentNumber = studentNumber! };
+
+        _db.Users.Add(user);
         _db.SaveChanges();
         return new OperationResult(true, "Kayıt oluşturuldu.");
     }

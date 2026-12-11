@@ -18,7 +18,15 @@ public class UserService : IUserService
             .ToList();
 
         return users
-            .Select(u => new UserListItem(u.Id, u.FullName, u.Email, u.Role.ToString(), u.IsActive, u.CreatedAt))
+            .Select(u => new UserListItem
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email,
+                Role = u.Role.ToString(),
+                IsActive = u.IsActive,
+                CreatedAt = u.CreatedAt
+            })
             .ToList();
     }
 

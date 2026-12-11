@@ -1,5 +1,8 @@
 ﻿using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Columns;
+using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using OgrenciTakip.Business.Services;
 
@@ -27,13 +30,15 @@ public class FrmUsers : XtraForm
         btnNew.SetBounds(10, 10, 130, 32);
         btnNew.Click += (s, e) => AddUser();
 
-        var btnToggle = new SimpleButton { Text = "Aktif / Pasif Yap" };
-        btnToggle.SetBounds(150, 10, 150, 32);
-        btnToggle.Click += (s, e) => ToggleActive();
-
         var btnRefresh = new SimpleButton { Text = "Yenile" };
-        btnRefresh.SetBounds(310, 10, 100, 32);
+        btnRefresh.SetBounds(150, 10, 100, 32);
         btnRefresh.Click += (s, e) => LoadData();
+
+        var lblHint = new LabelControl
+        {
+            Text = "İpucu: Hesabı aktif/pasif yapmak için Aktif sütunundaki kutucuğa tıklayın.",
+            Location = new Point(270, 18)
+        };
 
         _grid.MainView = _view;
         _grid.ViewCollection.Add(_view);
@@ -41,16 +46,28 @@ public class FrmUsers : XtraForm
         _grid.SetBounds(10, 52, 760, 418);
         _grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
-        _view.OptionsBehavior.Editable = false;
         _view.OptionsView.ShowGroupPanel = false;
         _view.OptionsView.ColumnAutoWidth = true;
+        _view.OptionsBehavior.EditorShowMode = DevExpress.Utils.EditorShowMode.MouseDown;
+
         _view.Columns.AddVisible(nameof(UserListItem.FullName), "Ad Soyad");
         _view.Columns.AddVisible(nameof(UserListItem.Email), "E-posta");
         _view.Columns.AddVisible(nameof(UserListItem.Role), "Rol");
-        _view.Columns.AddVisible(nameof(UserListItem.IsActive), "Aktif");
+        GridColumn colActive = _view.Columns.AddVisible(nameof(UserListItem.IsActive), "Aktif");
         _view.Columns.AddVisible(nameof(UserListItem.CreatedAt), "Kayıt Tarihi");
 
-        Controls.AddRange(new Control[] { btnNew, btnToggle, btnRefresh, _grid });
+        // Sadece Aktif sütunu düzenlenebilir (kutucuk).
+        foreach (GridColumn column in _view.Columns)
+            column.OptionsColumn.AllowEdit = false;
+        colActive.OptionsColumn.AllowEdit = true;
+
+        var chk = new RepositoryItemCheckEdit();
+        chk.EditValueChanged += (s, e) => _view.PostEditor();
+        _grid.RepositoryItems.Add(chk);
+        colActive.ColumnEdit = chk;
+        _view.CellValueChanged += OnCellValueChanged;
+
+        Controls.AddRange(new Control[] { btnNew, btnRefresh, lblHint, _grid });
         Load += (s, e) => LoadData();
     }
 
@@ -66,18 +83,16 @@ public class FrmUsers : XtraForm
             LoadData();
     }
 
-    private void ToggleActive()
+    private void OnCellValueChanged(object sender, CellValueChangedEventArgs e)
     {
-        if (_view.GetFocusedRow() is not UserListItem item)
-        {
-            XtraMessageBox.Show("Önce listeden bir kullanıcı seçin.");
-            return;
-        }
+        if (e.Column.FieldName != nameof(UserListItem.IsActive)) return;
+        if (_view.GetRow(e.RowHandle) is not UserListItem item) return;
 
-        var result = _users.SetActive(item.Id, !item.IsActive, _session.Id);
+        var result = _users.SetActive(item.Id, item.IsActive, _session.Id);
         if (!result.Success)
             XtraMessageBox.Show(result.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
-        LoadData();
+        // Listeyi veritabanındaki gerçek durumla yenile (hata olduysa kutucuk eski haline döner).
+        BeginInvoke(new Action(LoadData));
     }
 }

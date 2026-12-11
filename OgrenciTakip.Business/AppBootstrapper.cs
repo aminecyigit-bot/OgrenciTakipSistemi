@@ -28,6 +28,6 @@ public static class AppBootstrapper
         if (!db.Users.Any())
             auth.Register("Sistem Yöneticisi", "admin@ogrenci.local", "Admin123!", UserRole.Admin);
 
-        return new AppServices(auth, new UserService(db));
+        return new AppServices(auth, new UserService(db), new CatalogService(db), new StudyService(db));
     }
 }
