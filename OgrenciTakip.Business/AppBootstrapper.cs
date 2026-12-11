@@ -4,7 +4,6 @@ using OgrenciTakip.Data;
 
 namespace OgrenciTakip.Business;
 
-// Uygulama açılırken veritabanını hazırlar.
 public static class AppBootstrapper
 {
     public static AppServices Initialize()
@@ -30,6 +29,7 @@ public static class AppBootstrapper
             new UserService(db),
             new CatalogService(db),
             new StudyService(db),
-            new StudentService(db));
+            new StudentService(db),
+            new GeminiQuizService(db));
     }
 }

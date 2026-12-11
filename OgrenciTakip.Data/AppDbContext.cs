@@ -13,13 +13,14 @@ public class AppDbContext : DbContext
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Topic> Topics => Set<Topic>();
     public DbSet<StudyLog> StudyLogs => Set<StudyLog>();
+    public DbSet<AiQuiz> AiQuizzes => Set<AiQuiz>();
+    public DbSet<AiQuestion> AiQuestions => Set<AiQuestion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(e =>
         {
             e.Property(u => u.FullName).IsRequired().HasMaxLength(100);
-            // NOCASE: e-posta büyük/küçük harf farkını yok sayar
             e.Property(u => u.Email).IsRequired().HasMaxLength(150).UseCollation("NOCASE");
             e.HasIndex(u => u.Email).IsUnique();
             e.Property(u => u.PasswordHash).IsRequired();
@@ -77,6 +78,29 @@ public class AppDbContext : DbContext
              .HasForeignKey(l => l.TopicId)
              .OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(l => new { l.StudentProfileId, l.StudyDate });
+        });
+
+        modelBuilder.Entity<AiQuiz>(e =>
+        {
+            e.Property(q => q.Difficulty).IsRequired().HasMaxLength(20);
+            e.HasOne(q => q.StudentProfile)
+             .WithMany()
+             .HasForeignKey(q => q.StudentProfileId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(q => q.Topic)
+             .WithMany()
+             .HasForeignKey(q => q.TopicId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AiQuestion>(e =>
+        {
+            e.Property(q => q.QuestionText).IsRequired();
+            e.Property(q => q.CorrectOption).IsRequired().HasMaxLength(5);
+            e.HasOne(q => q.AiQuiz)
+             .WithMany(z => z.Questions)
+             .HasForeignKey(q => q.AiQuizId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
