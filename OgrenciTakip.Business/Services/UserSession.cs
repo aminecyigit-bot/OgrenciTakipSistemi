@@ -18,7 +18,7 @@ public sealed class UserSession
     public string Email { get; }
     internal UserRole Role { get; }
 
-    public string RoleName => Role.ToString();
+    public string RoleName => RoleText.Of(Role);
     public bool IsAdmin => Role == UserRole.Admin;
     public bool IsCoach => Role == UserRole.Coach;
     public bool IsStudent => Role == UserRole.Student;

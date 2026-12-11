@@ -2,8 +2,15 @@
 
 namespace OgrenciTakip.Business.Services;
 
+public sealed record LoginResult(UserSession? Session, string Message)
+{
+    public bool Success => Session is not null;
+}
+
 public interface IAuthService
 {
-    UserSession? Login(string email, string password);
-    OperationResult Register(string fullName, string email, string password, UserRole role, string? studentNumber = null);
+    // identifier: e-posta ya da (öğrenciler için) öğrenci numarası
+    LoginResult Login(string identifier, string password, UserRole expectedRole);
+    OperationResult Register(string fullName, string email, string password, UserRole role);
+    OperationResult ChangePassword(int userId, string currentPassword, string newPassword);
 }

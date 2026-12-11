@@ -23,7 +23,7 @@ public class FrmUsers : XtraForm
         _session = session;
 
         Text = "Kullanıcı Yönetimi";
-        ClientSize = new Size(780, 480);
+        ClientSize = new Size(860, 480);
         StartPosition = FormStartPosition.CenterParent;
 
         var btnNew = new SimpleButton { Text = "Yeni Kullanıcı" };
@@ -43,7 +43,7 @@ public class FrmUsers : XtraForm
         _grid.MainView = _view;
         _grid.ViewCollection.Add(_view);
         _view.GridControl = _grid;
-        _grid.SetBounds(10, 52, 760, 418);
+        _grid.SetBounds(10, 52, 840, 418);
         _grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
         _view.OptionsView.ShowGroupPanel = false;
@@ -53,8 +53,11 @@ public class FrmUsers : XtraForm
         _view.Columns.AddVisible(nameof(UserListItem.FullName), "Ad Soyad");
         _view.Columns.AddVisible(nameof(UserListItem.Email), "E-posta");
         _view.Columns.AddVisible(nameof(UserListItem.Role), "Rol");
+        _view.Columns.AddVisible(nameof(UserListItem.StudentNumber), "Öğrenci No");
         GridColumn colActive = _view.Columns.AddVisible(nameof(UserListItem.IsActive), "Aktif");
-        _view.Columns.AddVisible(nameof(UserListItem.CreatedAt), "Kayıt Tarihi");
+        GridColumn colCreated = _view.Columns.AddVisible(nameof(UserListItem.CreatedAt), "Kayıt Tarihi");
+        colCreated.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        colCreated.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
 
         // Sadece Aktif sütunu düzenlenebilir (kutucuk).
         foreach (GridColumn column in _view.Columns)

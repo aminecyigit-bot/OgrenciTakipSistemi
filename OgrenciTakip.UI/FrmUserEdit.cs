@@ -7,19 +7,20 @@ namespace OgrenciTakip.UI;
 
 public class FrmUserEdit : XtraForm
 {
+    private static readonly UserRole[] Roles = { UserRole.Student, UserRole.Coach, UserRole.Admin };
+
     private readonly IAuthService _auth;
     private readonly TextEdit _txtName = new();
     private readonly TextEdit _txtEmail = new();
     private readonly TextEdit _txtPassword = new();
     private readonly ComboBoxEdit _cmbRole = new();
-    private readonly TextEdit _txtStudentNo = new();
 
     public FrmUserEdit(IAuthService auth)
     {
         _auth = auth;
 
         Text = "Yeni Kullanıcı";
-        ClientSize = new Size(340, 400);
+        ClientSize = new Size(340, 350);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -31,42 +32,41 @@ public class FrmUserEdit : XtraForm
         var lblEmail = new LabelControl { Text = "E-posta", Location = new Point(20, 75) };
         _txtEmail.SetBounds(20, 96, 300, 24);
 
-        var lblPassword = new LabelControl { Text = "Parola (en az 6 karakter)", Location = new Point(20, 135) };
+        var lblPassword = new LabelControl { Text = "Parola (en az 8 karakter, harf ve rakam)", Location = new Point(20, 135) };
         _txtPassword.SetBounds(20, 156, 300, 24);
         _txtPassword.Properties.UseSystemPasswordChar = true;
 
         var lblRole = new LabelControl { Text = "Rol", Location = new Point(20, 195) };
-        string[] roles = Enum.GetNames<UserRole>();
-        _cmbRole.Properties.Items.AddRange(roles);
+        _cmbRole.Properties.Items.AddRange(Roles.Select(RoleText.Of).ToArray());
         _cmbRole.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-        _cmbRole.SelectedIndex = Array.IndexOf(roles, nameof(UserRole.Student));
+        _cmbRole.SelectedIndex = 0;
         _cmbRole.SetBounds(20, 216, 300, 24);
 
-        var lblStudentNo = new LabelControl { Text = "Öğrenci No (sadece öğrenci için)", Location = new Point(20, 255) };
-        _txtStudentNo.SetBounds(20, 276, 300, 24);
-        _cmbRole.SelectedIndexChanged += (s, e) =>
-            _txtStudentNo.Enabled = _cmbRole.Text == nameof(UserRole.Student);
+        var lblInfo = new LabelControl
+        {
+            Text = "Öğrenci numarası otomatik atanır (örn. 20260001).",
+            Location = new Point(20, 252)
+        };
 
         var btnSave = new SimpleButton { Text = "Kaydet" };
-        btnSave.SetBounds(20, 330, 145, 38);
+        btnSave.SetBounds(20, 290, 145, 38);
         btnSave.Click += OnSaveClick;
 
         var btnCancel = new SimpleButton { Text = "Vazgeç" };
-        btnCancel.SetBounds(175, 330, 145, 38);
+        btnCancel.SetBounds(175, 290, 145, 38);
         btnCancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
         Controls.AddRange(new Control[]
         {
             lblName, _txtName, lblEmail, _txtEmail, lblPassword, _txtPassword,
-            lblRole, _cmbRole, lblStudentNo, _txtStudentNo, btnSave, btnCancel
+            lblRole, _cmbRole, lblInfo, btnSave, btnCancel
         });
     }
 
     private void OnSaveClick(object? sender, EventArgs e)
     {
-        var role = Enum.Parse<UserRole>(_cmbRole.Text);
-        string? studentNo = role == UserRole.Student ? _txtStudentNo.Text : null;
-        var result = _auth.Register(_txtName.Text, _txtEmail.Text, _txtPassword.Text, role, studentNo);
+        var role = Roles[_cmbRole.SelectedIndex];
+        var result = _auth.Register(_txtName.Text, _txtEmail.Text, _txtPassword.Text, role);
 
         if (!result.Success)
         {
@@ -74,6 +74,7 @@ public class FrmUserEdit : XtraForm
             return;
         }
 
+        XtraMessageBox.Show(result.Message, "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
         DialogResult = DialogResult.OK;
         Close();
     }

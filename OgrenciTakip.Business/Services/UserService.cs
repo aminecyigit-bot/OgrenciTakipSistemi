@@ -1,4 +1,5 @@
-﻿using OgrenciTakip.Data;
+﻿using Microsoft.EntityFrameworkCore;
+using OgrenciTakip.Data;
 
 namespace OgrenciTakip.Business.Services;
 
@@ -14,6 +15,7 @@ public class UserService : IUserService
     public IReadOnlyList<UserListItem> GetAll()
     {
         var users = _db.Users
+            .Include(u => u.StudentProfile)
             .OrderBy(u => u.FullName)
             .ToList();
 
@@ -23,9 +25,10 @@ public class UserService : IUserService
                 Id = u.Id,
                 FullName = u.FullName,
                 Email = u.Email,
-                Role = u.Role.ToString(),
+                Role = RoleText.Of(u.Role),
+                StudentNumber = u.StudentProfile?.StudentNumber ?? string.Empty,
                 IsActive = u.IsActive,
-                CreatedAt = u.CreatedAt
+                CreatedAt = u.CreatedAt.ToLocalTime()
             })
             .ToList();
     }

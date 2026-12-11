@@ -1,7 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using OgrenciTakip.Business.Services;
 using OgrenciTakip.Data;
-using OgrenciTakip.Data.Entities;
 
 namespace OgrenciTakip.Business;
 
@@ -24,9 +23,7 @@ public static class AppBootstrapper
         db.Database.Migrate();
 
         var auth = new AuthService(db);
-
-        if (!db.Users.Any())
-            auth.Register("Sistem Yöneticisi", "admin@ogrenci.local", "Admin123!", UserRole.Admin);
+        DemoData.Seed(db, auth);
 
         return new AppServices(auth, new UserService(db), new CatalogService(db), new StudyService(db));
     }
