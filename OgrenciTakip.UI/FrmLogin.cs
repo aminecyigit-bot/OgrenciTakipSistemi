@@ -37,7 +37,8 @@ public class FrmLogin : XtraForm
     {
         _auth = auth;
 
-        Text = "Öğrenci Takip Sistemi — Giriş";
+        Text = Branding.AppName + " — Giriş";
+        Icon = Branding.AppIcon;
         ClientSize = new Size(490, 595);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -51,8 +52,8 @@ public class FrmLogin : XtraForm
 
         var lblBrand = new LabelControl
         {
-            Text = "Öğrenci Takip Sistemi",
-            Location = new Point(28, 24),
+            Text = Branding.AppName,
+            Location = new Point(80, 18),
             AutoSizeMode = LabelAutoSizeMode.Horizontal
         };
         lblBrand.Appearance.Font = new Font("Segoe UI", 17, FontStyle.Bold);
@@ -60,8 +61,8 @@ public class FrmLogin : XtraForm
 
         var lblSub = new LabelControl
         {
-            Text = "Devam etmek için giriş türünü seçin",
-            Location = new Point(30, 58),
+            Text = Branding.Tagline,
+            Location = new Point(82, 54),
             AutoSizeMode = LabelAutoSizeMode.Horizontal
         };
         lblSub.Appearance.Font = new Font("Segoe UI", 9.5f);
@@ -69,7 +70,7 @@ public class FrmLogin : XtraForm
 
         // 1. Rol Seçim Çubuğu (Öğrenci / Koç / Yönetici)
         _roleBar.SetBounds(26, 92, 390, 48);
-        _roleBar.BackColor = Color.FromArgb(241, 245, 249);
+        _roleBar.BackColor = Color.FromArgb(241, 242, 250);
         _roleBar.Padding = new Padding(4);
         UiTheme.ApplyRoundCorners(_roleBar, 16);
 
@@ -151,7 +152,7 @@ public class FrmLogin : XtraForm
         // 3. Alt Kısım: Hızlı Deneme Hesabı Doldurma Butonu
         _btnFillDemo.SetBounds(26, 482, 390, 44);
         _btnFillDemo.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-        _btnFillDemo.Appearance.BackColor = Color.FromArgb(241, 245, 249);
+        _btnFillDemo.Appearance.BackColor = Color.FromArgb(241, 242, 250);
         _btnFillDemo.Appearance.ForeColor = UiTheme.NavyDark;
         _btnFillDemo.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         _btnFillDemo.Cursor = Cursors.Hand;
@@ -163,6 +164,13 @@ public class FrmLogin : XtraForm
             lblBrand, lblSub, _roleBar, _formCard, _btnFillDemo
         });
 
+        _cardRoot.Controls.Add(new PictureBox
+        {
+            Image = Branding.CreateLogo(44),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Bounds = new Rectangle(28, 18, 44, 44),
+            BackColor = Color.White
+        });
         Controls.Add(_cardRoot);
         AcceptButton = _btnLogin;
 
@@ -194,23 +202,23 @@ public class FrmLogin : XtraForm
 
         if (_selectedRole == UserRole.Coach)
         {
-            accent = Color.FromArgb(37, 99, 235);         // Koç: Net Mavi
-            softCardBg = Color.FromArgb(232, 241, 255);   // Yumuşak Buz Mavisi zemin
-            inputBorder = Color.FromArgb(147, 197, 253);
+            accent = Color.FromArgb(99, 115, 215);         // Koç: Net Mavi
+            softCardBg = Color.FromArgb(236, 240, 252);   // Yumuşak Buz Mavisi zemin
+            inputBorder = Color.FromArgb(170, 190, 240);
             _lblRoleHint.Text = "🧭 Koç Giriş Paneli";
         }
         else if (_selectedRole == UserRole.Admin)
         {
-            accent = Color.FromArgb(30, 41, 59);          // Yönetici: Koyu Arduvaz Lacivert
+            accent = Color.FromArgb(48, 56, 90);          // Yönetici: Koyu Arduvaz Lacivert
             softCardBg = Color.FromArgb(233, 238, 246);   // Yumuşak Arduvaz zemin
             inputBorder = Color.FromArgb(148, 163, 184);
             _lblRoleHint.Text = "🛡️ Yönetici Giriş Paneli";
         }
         else
         {
-            accent = Color.FromArgb(234, 88, 12);         // Öğrenci: Sıcak Turuncu
-            softCardBg = Color.FromArgb(255, 243, 232);   // Yumuşak Şeftali/Krem zemin
-            inputBorder = Color.FromArgb(253, 186, 116);
+            accent = Color.FromArgb(210, 100, 70);         // Öğrenci: Sıcak Turuncu
+            softCardBg = Color.FromArgb(253, 240, 234);   // Yumuşak Şeftali/Krem zemin
+            inputBorder = Color.FromArgb(246, 200, 160);
             _lblRoleHint.Text = "🎓 Öğrenci Giriş Paneli";
         }
 
@@ -269,7 +277,7 @@ public class FrmLogin : XtraForm
         }
         else
         {
-            btn.Appearance.BackColor = Color.FromArgb(241, 245, 249);
+            btn.Appearance.BackColor = Color.FromArgb(241, 242, 250);
             btn.Appearance.ForeColor = UiTheme.TextMuted;
             btn.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
         }

@@ -8,12 +8,12 @@ namespace OgrenciTakip.UI;
 
 public static class UiTheme
 {
-    public static readonly Color NavyDark = Color.FromArgb(22, 32, 56);
-    public static readonly Color NavySoft = Color.FromArgb(36, 52, 86);
-    public static readonly Color OrangeAccent = Color.FromArgb(249, 115, 22);
-    public static readonly Color PageBg = Color.FromArgb(243, 245, 249);
+    public static readonly Color NavyDark = Color.FromArgb(66, 74, 128);
+    public static readonly Color NavySoft = Color.FromArgb(82, 91, 150);
+    public static readonly Color OrangeAccent = Color.FromArgb(230, 120, 85);
+    public static readonly Color PageBg = Color.FromArgb(246, 246, 251);
     public static readonly Color BorderSoft = Color.FromArgb(222, 228, 238);
-    public static readonly Color TextMain = Color.FromArgb(28, 38, 60);
+    public static readonly Color TextMain = Color.FromArgb(48, 56, 90);
     public static readonly Color TextMuted = Color.FromArgb(100, 116, 139);
 
     // Region kesimi kontrolleri gizleyebildiği için güvenli no-op olarak bırakıldı
@@ -84,7 +84,7 @@ public static class UiTheme
         view.Appearance.EvenRow.BackColor = Color.FromArgb(249, 250, 253);
         view.Appearance.EvenRow.Options.UseBackColor = true;
 
-        view.Appearance.FocusedRow.BackColor = Color.FromArgb(224, 236, 255);
+        view.Appearance.FocusedRow.BackColor = Color.FromArgb(230, 235, 252);
         view.Appearance.FocusedRow.ForeColor = NavyDark;
         view.Appearance.FocusedRow.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         view.Appearance.FocusedRow.Options.UseBackColor = true;

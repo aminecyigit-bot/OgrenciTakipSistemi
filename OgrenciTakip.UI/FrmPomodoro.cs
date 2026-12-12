@@ -26,7 +26,7 @@ public class FrmPomodoro : XtraForm
         _session = session;
 
         Text = "Pomodoro Odak Sayacı";
-        BackColor = Color.FromArgb(244, 246, 250);
+        BackColor = Color.FromArgb(246, 246, 251);
 
         var card = new PanelControl { Size = new Size(480, 360), Location = new Point(220, 90) };
         card.Appearance.BackColor = Color.White;
@@ -34,7 +34,7 @@ public class FrmPomodoro : XtraForm
 
         var lblHead = new LabelControl { Text = "25 Dakika Odaklı Çalışma", Location = new Point(125, 24) };
         lblHead.Appearance.Font = new Font("Segoe UI", 13, FontStyle.Bold);
-        lblHead.Appearance.ForeColor = Color.FromArgb(22, 32, 56);
+        lblHead.Appearance.ForeColor = Color.FromArgb(66, 74, 128);
 
         _cmbTopic.SetBounds(60, 68, 360, 26);
         _cmbTopic.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
@@ -45,12 +45,12 @@ public class FrmPomodoro : XtraForm
         _lblTimer.SetBounds(60, 115, 360, 95);
         _lblTimer.AutoSizeMode = LabelAutoSizeMode.None;
         _lblTimer.Appearance.Font = new Font("Segoe UI", 44, FontStyle.Bold);
-        _lblTimer.Appearance.ForeColor = Color.FromArgb(249, 115, 22);
+        _lblTimer.Appearance.ForeColor = Color.FromArgb(230, 120, 85);
         _lblTimer.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
 
         _btnStartPause.Text = "Başlat";
         _btnStartPause.SetBounds(60, 230, 172, 42);
-        _btnStartPause.Appearance.BackColor = Color.FromArgb(22, 32, 56);
+        _btnStartPause.Appearance.BackColor = Color.FromArgb(66, 74, 128);
         _btnStartPause.Appearance.ForeColor = Color.White;
         _btnStartPause.Appearance.Font = new Font("Segoe UI", 10, FontStyle.Bold);
         _btnStartPause.Click += (s, e) => ToggleTimer();
@@ -61,7 +61,7 @@ public class FrmPomodoro : XtraForm
 
         var btnSaveNow = new SimpleButton { Text = "Geçen Süreyi Çalışmalarıma Kaydet" };
         btnSaveNow.SetBounds(60, 286, 360, 38);
-        btnSaveNow.Appearance.BackColor = Color.FromArgb(22, 163, 74);
+        btnSaveNow.Appearance.BackColor = Color.FromArgb(88, 170, 130);
         btnSaveNow.Appearance.ForeColor = Color.White;
         btnSaveNow.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         btnSaveNow.Click += (s, e) => SaveElapsed();

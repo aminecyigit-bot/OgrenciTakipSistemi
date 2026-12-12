@@ -20,6 +20,7 @@ public class FrmMain : XtraForm
     private readonly FlowLayoutPanel _menuList = new();
     private readonly LabelControl _lblPageTitle = new();
     private readonly LabelControl _lblBrand = new();
+    private readonly PictureBox _picLogo = new();
     private readonly SimpleButton _btnToggleSidebar = new();
     private readonly SimpleButton _btnSideLogout = new();
 
@@ -32,7 +33,8 @@ public class FrmMain : XtraForm
         _session = session;
         _services = services;
 
-        Text = $"Öğrenci Takip Sistemi — {session.FullName} ({session.RoleName})";
+        Text = $"{Branding.AppName} — {session.FullName} ({session.RoleName})";
+        Icon = Branding.AppIcon;
         ClientSize = new Size(1240, 730);
         MinimumSize = new Size(960, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -40,44 +42,48 @@ public class FrmMain : XtraForm
         // 1. Sol Yan Menü (Açık başlar, Ana Sayfa turuncu aktiftir)
         _sideBar.Dock = DockStyle.Left;
         _sideBar.Width = ExpandedWidth;
-        _sideBar.BackColor = Color.FromArgb(22, 32, 56);
+        _sideBar.BackColor = Color.FromArgb(66, 74, 128);
 
         var sideHeader = new Panel
         {
             Dock = DockStyle.Top,
             Height = 56,
-            BackColor = Color.FromArgb(16, 24, 44)
+            BackColor = Color.FromArgb(54, 61, 108)
         };
 
         _btnToggleSidebar.Text = "☰";
         _btnToggleSidebar.SetBounds(11, 10, 40, 36);
-        UiTheme.StyleFlatButton(_btnToggleSidebar, Color.FromArgb(30, 44, 76), Color.White, new Font("Segoe UI", 12, FontStyle.Bold));
+        UiTheme.StyleFlatButton(_btnToggleSidebar, Color.FromArgb(82, 91, 150), Color.White, new Font("Segoe UI", 12, FontStyle.Bold));
         _btnToggleSidebar.Cursor = Cursors.Hand;
         _btnToggleSidebar.Click += (_, _) => SetSidebarExpanded(!_sidebarExpanded);
 
-        _lblBrand.Text = "ÖĞRENCİ TAKİP";
-        _lblBrand.Location = new Point(60, 18);
+        _lblBrand.Text = Branding.AppName.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+        _lblBrand.Location = new Point(104, 18);
         _lblBrand.Visible = true;
         _lblBrand.Appearance.ForeColor = Color.White;
         _lblBrand.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
         _lblBrand.Appearance.Options.UseForeColor = true;
         _lblBrand.Appearance.Options.UseFont = true;
 
-        sideHeader.Controls.AddRange(new Control[] { _btnToggleSidebar, _lblBrand });
+        _picLogo.Image = Branding.CreateLogo(34);
+        _picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+        _picLogo.BackColor = Color.Transparent;
+        _picLogo.SetBounds(60, 11, 34, 34);
+        sideHeader.Controls.AddRange(new Control[] { _btnToggleSidebar, _picLogo, _lblBrand });
 
         var sideFooter = new Panel
         {
             Dock = DockStyle.Bottom,
             Height = 56,
             Padding = new Padding(9, 8, 9, 8),
-            BackColor = Color.FromArgb(16, 24, 44)
+            BackColor = Color.FromArgb(54, 61, 108)
         };
 
         _btnSideLogout.Text = "⏻   Çıkış Yap";
         _btnSideLogout.ToolTip = "Çıkış Yap";
         _btnSideLogout.Dock = DockStyle.Fill;
         _btnSideLogout.Cursor = Cursors.Hand;
-        UiTheme.StyleFlatButton(_btnSideLogout, Color.FromArgb(185, 48, 48), Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        UiTheme.StyleFlatButton(_btnSideLogout, Color.FromArgb(200, 90, 95), Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
         _btnSideLogout.Click += (_, _) =>
         {
             LoggedOut = true;
@@ -107,7 +113,7 @@ public class FrmMain : XtraForm
         _lblPageTitle.Text = "Ana Sayfa";
         _lblPageTitle.Location = new Point(20, 15);
         _lblPageTitle.Appearance.Font = new Font("Segoe UI", 12, FontStyle.Bold);
-        _lblPageTitle.Appearance.ForeColor = Color.FromArgb(22, 32, 56);
+        _lblPageTitle.Appearance.ForeColor = Color.FromArgb(66, 74, 128);
         _lblPageTitle.Appearance.Options.UseFont = true;
         _lblPageTitle.Appearance.Options.UseForeColor = true;
 
@@ -211,6 +217,7 @@ public class FrmMain : XtraForm
         _sidebarExpanded = expanded;
         _sideBar.Width = _sidebarExpanded ? ExpandedWidth : CollapsedWidth;
         _lblBrand.Visible = _sidebarExpanded;
+        _picLogo.Visible = _sidebarExpanded;
         _btnSideLogout.Text = _sidebarExpanded ? "⏻   Çıkış Yap" : "⏻";
 
         foreach (var (btn, icon, title, _) in _menuItems)
@@ -276,7 +283,7 @@ public class FrmMain : XtraForm
         {
             UiTheme.StyleFlatButton(
                 btn,
-                Color.FromArgb(249, 115, 22),
+                Color.FromArgb(230, 120, 85),
                 Color.White,
                 new Font("Segoe UI", 9.5f, FontStyle.Bold));
         }
@@ -284,7 +291,7 @@ public class FrmMain : XtraForm
         {
             UiTheme.StyleFlatButton(
                 btn,
-                Color.FromArgb(22, 32, 56),
+                Color.FromArgb(66, 74, 128),
                 Color.FromArgb(203, 213, 225),
                 new Font("Segoe UI", 9.5f, FontStyle.Regular));
         }

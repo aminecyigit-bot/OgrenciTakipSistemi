@@ -23,7 +23,7 @@ public class FrmTopicProgress : XtraForm
 
         Text = "Konu İlerlemesi";
         ClientSize = new Size(1000, 640);
-        BackColor = Color.FromArgb(244, 246, 250);
+        BackColor = Color.FromArgb(246, 246, 251);
 
         _flowCards.Dock = DockStyle.Top;
         _flowCards.Height = 165;
@@ -83,7 +83,7 @@ public class FrmTopicProgress : XtraForm
             {
                 Dock = DockStyle.Top,
                 Height = 68,
-                BackColor = Color.FromArgb(22, 32, 56)
+                BackColor = Color.FromArgb(66, 74, 128)
             };
 
             var lblPct = new Label
@@ -92,7 +92,7 @@ public class FrmTopicProgress : XtraForm
                 Location = new Point(12, 14),
                 Size = new Size(58, 38),
                 TextAlign = ContentAlignment.MiddleCenter,
-                ForeColor = Color.FromArgb(251, 146, 60),
+                ForeColor = Color.FromArgb(240, 160, 120),
                 Font = new Font("Segoe UI", 13, FontStyle.Bold)
             };
 
@@ -114,7 +114,7 @@ public class FrmTopicProgress : XtraForm
                 Height = 32
             };
             btnFilter.ButtonStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
-            btnFilter.Appearance.BackColor = Color.FromArgb(249, 115, 22);
+            btnFilter.Appearance.BackColor = Color.FromArgb(230, 120, 85);
             btnFilter.Appearance.ForeColor = Color.White;
             btnFilter.Appearance.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
             btnFilter.Click += (s, e) =>

@@ -78,7 +78,7 @@ public class FrmExams : XtraForm
 
             var btnSave = new SimpleButton { Text = "Denemeyi Kaydet" };
             btnSave.SetBounds(856, 26, 150, 34);
-            btnSave.Appearance.BackColor = Color.FromArgb(30, 100, 200);
+            btnSave.Appearance.BackColor = Color.FromArgb(92, 110, 200);
             btnSave.Appearance.ForeColor = Color.White;
             btnSave.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             btnSave.Click += (s, e) => SaveExam();
@@ -108,12 +108,12 @@ public class FrmExams : XtraForm
         _lblSummary.Location = new Point(16, 15);
         _lblSummary.AutoSizeMode = LabelAutoSizeMode.Horizontal;
         _lblSummary.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-        _lblSummary.Appearance.ForeColor = Color.FromArgb(24, 42, 74);
+        _lblSummary.Appearance.ForeColor = Color.FromArgb(60, 68, 118);
 
         var btnExcel = new SimpleButton { Text = "Excel'e Aktar (.xlsx)" };
         btnExcel.SetBounds(840, 8, 165, 32);
         btnExcel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnExcel.Appearance.BackColor = Color.FromArgb(22, 135, 85);
+        btnExcel.Appearance.BackColor = Color.FromArgb(70, 150, 115);
         btnExcel.Appearance.ForeColor = Color.White;
         btnExcel.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         btnExcel.Click += (s, e) => ExportExcel();
@@ -214,7 +214,7 @@ public class FrmExams : XtraForm
 
         _txtBlank.Text = blank.ToString();
         double net = strategy.CalculateNet(correct, wrong);
-        _lblPreview.Appearance.ForeColor = Color.FromArgb(22, 130, 95);
+        _lblPreview.Appearance.ForeColor = Color.FromArgb(70, 145, 110);
         _lblPreview.Text = $"Kural: {strategy.RuleDescription}   |   Otomatik Boş: {blank}   |   Hesaplanan Net: {net:F2}";
     }
 

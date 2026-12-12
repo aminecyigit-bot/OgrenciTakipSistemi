@@ -22,7 +22,7 @@ public class FrmSettings : XtraForm
         _session = session;
 
         Text = "Ayarlar";
-        BackColor = Color.FromArgb(244, 246, 250);
+        BackColor = Color.FromArgb(246, 246, 251);
 
         // Kart 1: Profil Bilgileri
         var cardProfile = new PanelControl { Location = new Point(24, 20), Size = new Size(640, 175) };
@@ -31,7 +31,7 @@ public class FrmSettings : XtraForm
 
         var lblPHead = new LabelControl { Text = "Profil Bilgileri", Location = new Point(20, 16) };
         lblPHead.Appearance.Font = new Font("Segoe UI", 11.5f, FontStyle.Bold);
-        lblPHead.Appearance.ForeColor = Color.FromArgb(22, 32, 56);
+        lblPHead.Appearance.ForeColor = Color.FromArgb(66, 74, 128);
 
         var lblEmail = new LabelControl { Text = $"E-posta: {session.Email}   |   Rol: {session.RoleName}", Location = new Point(20, 48) };
         lblEmail.Appearance.ForeColor = Color.DimGray;
@@ -42,7 +42,7 @@ public class FrmSettings : XtraForm
 
         var btnSaveName = new SimpleButton { Text = "Adı Güncelle" };
         btnSaveName.SetBounds(415, 102, 160, 30);
-        btnSaveName.Appearance.BackColor = Color.FromArgb(249, 115, 22);
+        btnSaveName.Appearance.BackColor = Color.FromArgb(230, 120, 85);
         btnSaveName.Appearance.ForeColor = Color.White;
         btnSaveName.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         btnSaveName.Click += (s, e) =>
@@ -61,7 +61,7 @@ public class FrmSettings : XtraForm
 
         var lblSHead = new LabelControl { Text = "Şifre Değiştir", Location = new Point(20, 16) };
         lblSHead.Appearance.Font = new Font("Segoe UI", 11.5f, FontStyle.Bold);
-        lblSHead.Appearance.ForeColor = Color.FromArgb(22, 32, 56);
+        lblSHead.Appearance.ForeColor = Color.FromArgb(66, 74, 128);
 
         var lblC = new LabelControl { Text = "Mevcut Parola", Location = new Point(20, 54) };
         _txtCurrent.SetBounds(20, 74, 380, 24);
@@ -77,7 +77,7 @@ public class FrmSettings : XtraForm
 
         var btnPass = new SimpleButton { Text = "Şifreyi Güncelle" };
         btnPass.SetBounds(415, 180, 160, 30);
-        btnPass.Appearance.BackColor = Color.FromArgb(22, 32, 56);
+        btnPass.Appearance.BackColor = Color.FromArgb(66, 74, 128);
         btnPass.Appearance.ForeColor = Color.White;
         btnPass.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         btnPass.Click += (s, e) =>
