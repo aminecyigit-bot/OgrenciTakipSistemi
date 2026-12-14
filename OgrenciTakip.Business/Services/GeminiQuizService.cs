@@ -70,8 +70,10 @@ public class GeminiQuizService : IAiQuizService
                 }
             };
 
-            string url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={apiKey}";
-            using var response = await Http.PostAsJsonAsync(url, payload);
+            string url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(payload) };
+            request.Headers.Add("x-goog-api-key", apiKey);
+            using var response = await Http.SendAsync(request);
             string body = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
