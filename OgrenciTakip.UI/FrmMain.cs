@@ -156,7 +156,7 @@ public class FrmMain : XtraForm
             AddMenuItem("👥", "Kullanıcı Yönetimi", () => new FrmUsers(services.Users, services.Auth, session));
             AddMenuItem("🎓", "Öğrenciler", () => new FrmStudents(services.Students, session));
             AddMenuItem("🧭", "Koçlar", () => new FrmCoaches(services.Students, session));
-            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog));
+            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog, session));
             AddMenuItem("📅", "Programım", () => new FrmPlanner(services.Planner, services.Catalog, services.Students, session));
             AddMenuItem("📊", "Deneme Sonuçları", () => new FrmExams(services.Exams, session));
             AddMenuItem("💬", "Koçluk ve Duyurular", () => new FrmCoachingAndAnnouncements(services.Planner, services.Students, session));
@@ -166,7 +166,7 @@ public class FrmMain : XtraForm
         {
             AddMenuItem("🎓", "Öğrencilerim", () => new FrmStudents(services.Students, session));
             AddMenuItem("📅", "Programım", () => new FrmPlanner(services.Planner, services.Catalog, services.Students, session));
-            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog));
+            AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog, session));
             AddMenuItem("📊", "Deneme Sonuçları", () => new FrmExams(services.Exams, session));
             AddMenuItem("💬", "Koçluk ve Duyurular", () => new FrmCoachingAndAnnouncements(services.Planner, services.Students, session));
             AddMenuItem("⚙️", "Ayarlar", () => new FrmSettings(services.Planner, services.Auth, session));
