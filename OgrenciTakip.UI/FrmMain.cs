@@ -178,6 +178,7 @@ public class FrmMain : XtraForm
             AddMenuItem("📅", "Programım", () => new FrmPlanner(services.Planner, services.Catalog, services.Students, session));
             AddMenuItem("⏱️", "Günlük Soru Takibi", () => new FrmStudy(services.Catalog, services.Study, session));
             AddMenuItem("📊", "Denemelerim", () => new FrmExams(services.Exams, session));
+            AddMenuItem("📈", "Performans Raporu", () => new FrmPerformanceReport(services.Study, services.Planner, session));
             AddMenuItem("📕", "Hata Defteri", () => new FrmMistakes(services.Planner, session));
             AddMenuItem("⏳", "Pomodoro", () => new FrmPomodoro(services.Catalog, services.Study, session));
             AddMenuItem("💬", "Koçluk ve Duyurular", () => new FrmCoachingAndAnnouncements(services.Planner, services.Students, session));
