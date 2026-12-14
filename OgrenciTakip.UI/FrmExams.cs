@@ -72,13 +72,13 @@ public class FrmExams : XtraForm
             var lblBlank = new LabelControl { Text = "Boş (Oto)", Location = new Point(780, 12) };
             _txtBlank.SetBounds(780, 32, 65, 24);
             _txtBlank.Properties.ReadOnly = true;
-            _txtBlank.Properties.Appearance.BackColor = Color.FromArgb(238, 242, 248);
+            _txtBlank.Properties.Appearance.BackColor = Color.FromArgb(232, 236, 252);
             _txtBlank.Properties.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             _txtBlank.Properties.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
 
             var btnSave = new SimpleButton { Text = "Denemeyi Kaydet" };
             btnSave.SetBounds(856, 26, 150, 34);
-            btnSave.Appearance.BackColor = Color.FromArgb(92, 110, 200);
+            btnSave.Appearance.BackColor = Color.FromArgb(70, 110, 235);
             btnSave.Appearance.ForeColor = Color.White;
             btnSave.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             btnSave.Click += (s, e) => SaveExam();
@@ -108,12 +108,12 @@ public class FrmExams : XtraForm
         _lblSummary.Location = new Point(16, 15);
         _lblSummary.AutoSizeMode = LabelAutoSizeMode.Horizontal;
         _lblSummary.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-        _lblSummary.Appearance.ForeColor = Color.FromArgb(60, 68, 118);
+        _lblSummary.Appearance.ForeColor = Color.FromArgb(55, 62, 150);
 
         var btnExcel = new SimpleButton { Text = "Excel'e Aktar (.xlsx)" };
         btnExcel.SetBounds(840, 8, 165, 32);
         btnExcel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnExcel.Appearance.BackColor = Color.FromArgb(70, 150, 115);
+        btnExcel.Appearance.BackColor = Color.FromArgb(25, 150, 105);
         btnExcel.Appearance.ForeColor = Color.White;
         btnExcel.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         btnExcel.Click += (s, e) => ExportExcel();
@@ -214,7 +214,7 @@ public class FrmExams : XtraForm
 
         _txtBlank.Text = blank.ToString();
         double net = strategy.CalculateNet(correct, wrong);
-        _lblPreview.Appearance.ForeColor = Color.FromArgb(70, 145, 110);
+        _lblPreview.Appearance.ForeColor = Color.FromArgb(25, 145, 100);
         _lblPreview.Text = $"Kural: {strategy.RuleDescription}   |   Otomatik Boş: {blank}   |   Hesaplanan Net: {net:F2}";
     }
 

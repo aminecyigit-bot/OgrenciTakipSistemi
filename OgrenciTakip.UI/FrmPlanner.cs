@@ -77,7 +77,7 @@ public class FrmPlanner : XtraForm
 
         var btnAdd = new SimpleButton { Text = session.IsStudent ? "+ Görev Ekle" : "+ Ödev Ata" };
         btnAdd.SetBounds(x, 26, 130, 34);
-        btnAdd.Appearance.BackColor = Color.FromArgb(230, 120, 85);
+        btnAdd.Appearance.BackColor = Color.FromArgb(242, 105, 70);
         btnAdd.Appearance.ForeColor = Color.White;
         btnAdd.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         btnAdd.Click += (s, e) => AddTask();

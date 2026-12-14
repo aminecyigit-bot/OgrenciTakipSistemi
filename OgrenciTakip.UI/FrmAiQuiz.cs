@@ -60,7 +60,7 @@ public class FrmAiQuiz : XtraForm
 
         _btnGenerate.Text = "AI ile Soru Üret";
         _btnGenerate.SetBounds(505, 26, 150, 34);
-        _btnGenerate.Appearance.BackColor = Color.FromArgb(92, 110, 200);
+        _btnGenerate.Appearance.BackColor = Color.FromArgb(70, 110, 235);
         _btnGenerate.Appearance.ForeColor = Color.White;
         _btnGenerate.Click += async (s, e) => await GenerateAsync();
 
@@ -160,7 +160,7 @@ public class FrmAiQuiz : XtraForm
 
         _btnGenerate.Enabled = false;
         _btnSubmit.Enabled = false;
-        _lblStatus.Appearance.ForeColor = Color.FromArgb(92, 110, 200);
+        _lblStatus.Appearance.ForeColor = Color.FromArgb(70, 110, 235);
         _lblStatus.Text = "Gemini yapay zekâ soruları hazırlıyor, lütfen bekleyin (5-15 sn)...";
 
         var (quiz, message) = await _aiService.GenerateQuizAsync(
@@ -199,7 +199,7 @@ public class FrmAiQuiz : XtraForm
             AutoSizeMode = LabelAutoSizeMode.Horizontal
         };
         header.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        header.Appearance.ForeColor = quiz.IsCompleted ? Color.ForestGreen : Color.FromArgb(74, 83, 140);
+        header.Appearance.ForeColor = quiz.IsCompleted ? Color.ForestGreen : Color.FromArgb(70, 80, 175);
         _pnlQuestions.Controls.Add(header);
         y += 36;
 

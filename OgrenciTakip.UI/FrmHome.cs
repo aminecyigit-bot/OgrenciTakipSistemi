@@ -86,7 +86,7 @@ public class HomeDashboardControl : UserControl
                 Dock = DockStyle.Top,
                 Height = 38,
                 TextAlign = ContentAlignment.BottomCenter,
-                ForeColor = i == 0 ? Color.FromArgb(240, 160, 120) : Color.White,
+                ForeColor = i == 0 ? Color.FromArgb(250, 150, 105) : Color.White,
                 Font = new Font("Segoe UI", 12, FontStyle.Bold)
             };
             var lblTit = new Label
@@ -131,7 +131,7 @@ public class HomeDashboardControl : UserControl
 
         var btnAllProgram = new SimpleButton { Text = "Tüm Program →" };
         btnAllProgram.SetBounds(leftW - 142, 12, 124, 30);
-        UiTheme.StyleFlatButton(btnAllProgram, Color.FromArgb(253, 240, 234), Color.FromArgb(210, 100, 70), new Font("Segoe UI", 8.5f, FontStyle.Bold));
+        UiTheme.StyleFlatButton(btnAllProgram, Color.FromArgb(255, 238, 230), Color.FromArgb(220, 85, 52), new Font("Segoe UI", 8.5f, FontStyle.Bold));
         btnAllProgram.Cursor = Cursors.Hand;
         btnAllProgram.Click += (_, _) => _navigate("Programım");
 
@@ -140,7 +140,7 @@ public class HomeDashboardControl : UserControl
             Text = $"{doneCount}/{tasks.Count} görev tamamlandı   (%{pct})",
             Location = new Point(18, 46),
             AutoSize = true,
-            ForeColor = Color.FromArgb(88, 170, 130),
+            ForeColor = Color.FromArgb(30, 170, 120),
             Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
         };
 
@@ -167,7 +167,7 @@ public class HomeDashboardControl : UserControl
                 {
                     Location = new Point(18, ty),
                     Size = new Size(leftW - 38, 35),
-                    BackColor = task.IsCompleted ? Color.FromArgb(238, 248, 243) : Color.FromArgb(248, 250, 252)
+                    BackColor = task.IsCompleted ? Color.FromArgb(228, 247, 238) : Color.FromArgb(243, 245, 255)
                 };
 
                 var chk = new CheckBox
@@ -177,7 +177,7 @@ public class HomeDashboardControl : UserControl
                     Location = new Point(10, 6),
                     Width = row.Width - 20,
                     Font = new Font("Segoe UI", 9f, task.IsCompleted ? FontStyle.Strikeout : FontStyle.Regular),
-                    ForeColor = task.IsCompleted ? Color.FromArgb(50, 110, 80) : UiTheme.TextMain
+                    ForeColor = task.IsCompleted ? Color.FromArgb(20, 110, 75) : UiTheme.TextMain
                 };
                 chk.CheckedChanged += (_, _) =>
                 {
@@ -218,7 +218,7 @@ public class HomeDashboardControl : UserControl
             {
                 Location = new Point(18, sy),
                 Size = new Size(rightW - 38, 41),
-                BackColor = Color.FromArgb(248, 250, 252)
+                BackColor = Color.FromArgb(243, 245, 255)
             };
 
             var l1 = new Label
@@ -236,7 +236,7 @@ public class HomeDashboardControl : UserControl
                 Size = new Size(118, 20),
                 TextAlign = ContentAlignment.MiddleRight,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(210, 100, 70)
+                ForeColor = Color.FromArgb(220, 85, 52)
             };
             line.Controls.AddRange(new Control[] { l1, l2 });
             pnlRightBox.Controls.Add(line);

@@ -11,6 +11,9 @@ public class FrmMain : XtraForm
     private const int ExpandedWidth = 236;
     private const int CollapsedWidth = 62;
 
+    // Bu bölümler başka sayfaya geçince kapanmaz, arka planda canlı kalır (ör. Pomodoro sayacı).
+    private static readonly HashSet<string> KeepAliveTitles = new() { "Pomodoro" };
+
     private readonly AppServices _services;
     private readonly UserSession _session;
 
@@ -23,9 +26,13 @@ public class FrmMain : XtraForm
     private readonly PictureBox _picLogo = new();
     private readonly SimpleButton _btnToggleSidebar = new();
     private readonly SimpleButton _btnSideLogout = new();
+    private readonly SimpleButton _btnBack = new();
 
     private readonly List<(SimpleButton Button, string Icon, string Title, Func<Control> Factory)> _menuItems = new();
+    private readonly Stack<string> _history = new();
+    private readonly Dictionary<string, Control> _keepAlive = new();
     private Control? _activeView;
+    private string? _currentTitle;
     private bool _sidebarExpanded = true;
 
     public FrmMain(UserSession session, AppServices services)
@@ -39,27 +46,21 @@ public class FrmMain : XtraForm
         MinimumSize = new Size(960, 600);
         StartPosition = FormStartPosition.CenterScreen;
 
-        // 1. Sol Yan Menü (Açık başlar, Ana Sayfa turuncu aktiftir)
+        // 1. Sol yan menü
         _sideBar.Dock = DockStyle.Left;
         _sideBar.Width = ExpandedWidth;
-        _sideBar.BackColor = Color.FromArgb(66, 74, 128);
+        _sideBar.BackColor = UiTheme.Sidebar;
 
-        var sideHeader = new Panel
-        {
-            Dock = DockStyle.Top,
-            Height = 56,
-            BackColor = Color.FromArgb(54, 61, 108)
-        };
+        var sideHeader = new Panel { Dock = DockStyle.Top, Height = 56, BackColor = UiTheme.SidebarDark };
 
         _btnToggleSidebar.Text = "☰";
         _btnToggleSidebar.SetBounds(11, 10, 40, 36);
-        UiTheme.StyleFlatButton(_btnToggleSidebar, Color.FromArgb(82, 91, 150), Color.White, new Font("Segoe UI", 12, FontStyle.Bold));
+        UiTheme.StyleFlatButton(_btnToggleSidebar, UiTheme.NavySoft, Color.White, new Font("Segoe UI", 12, FontStyle.Bold));
         _btnToggleSidebar.Cursor = Cursors.Hand;
         _btnToggleSidebar.Click += (_, _) => SetSidebarExpanded(!_sidebarExpanded);
 
         _lblBrand.Text = Branding.AppName.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
         _lblBrand.Location = new Point(104, 18);
-        _lblBrand.Visible = true;
         _lblBrand.Appearance.ForeColor = Color.White;
         _lblBrand.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
         _lblBrand.Appearance.Options.UseForeColor = true;
@@ -76,14 +77,14 @@ public class FrmMain : XtraForm
             Dock = DockStyle.Bottom,
             Height = 56,
             Padding = new Padding(9, 8, 9, 8),
-            BackColor = Color.FromArgb(54, 61, 108)
+            BackColor = UiTheme.SidebarDark
         };
 
         _btnSideLogout.Text = "⏻   Çıkış Yap";
         _btnSideLogout.ToolTip = "Çıkış Yap";
         _btnSideLogout.Dock = DockStyle.Fill;
         _btnSideLogout.Cursor = Cursors.Hand;
-        UiTheme.StyleFlatButton(_btnSideLogout, Color.FromArgb(200, 90, 95), Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        UiTheme.StyleFlatButton(_btnSideLogout, UiTheme.LogoutRed, Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
         _btnSideLogout.Click += (_, _) =>
         {
             LoggedOut = true;
@@ -102,18 +103,24 @@ public class FrmMain : XtraForm
         _sideBar.Controls.Add(sideFooter);
         _sideBar.Controls.Add(sideHeader);
 
-        // 2. Üst Bilgi Çubuğu
+        // 2. Üst bilgi çubuğu (geri tuşu + sayfa başlığı + kullanıcı)
         _topBar.Dock = DockStyle.Top;
         _topBar.Height = 54;
         _topBar.BackColor = Color.White;
         _topBar.Padding = new Padding(18, 8, 16, 8);
 
-        var topBorder = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Color.FromArgb(226, 232, 240) };
+        var topBorder = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = UiTheme.BorderSoft };
+
+        _btnBack.Text = "←  Geri";
+        _btnBack.ToolTip = "Önceki bölüme dön (Alt + ←)";
+        _btnBack.SetBounds(14, 10, 88, 34);
+        _btnBack.Cursor = Cursors.Hand;
+        _btnBack.Click += (_, _) => GoBack();
 
         _lblPageTitle.Text = "Ana Sayfa";
-        _lblPageTitle.Location = new Point(20, 15);
+        _lblPageTitle.Location = new Point(118, 15);
         _lblPageTitle.Appearance.Font = new Font("Segoe UI", 12, FontStyle.Bold);
-        _lblPageTitle.Appearance.ForeColor = Color.FromArgb(66, 74, 128);
+        _lblPageTitle.Appearance.ForeColor = UiTheme.NavyDark;
         _lblPageTitle.Appearance.Options.UseFont = true;
         _lblPageTitle.Appearance.Options.UseForeColor = true;
 
@@ -123,16 +130,17 @@ public class FrmMain : XtraForm
             Dock = DockStyle.Right,
             Padding = new Padding(0, 10, 12, 0)
         };
-        lblUser.Appearance.ForeColor = Color.FromArgb(71, 85, 105);
+        lblUser.Appearance.ForeColor = UiTheme.TextMuted;
         lblUser.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         lblUser.Appearance.Options.UseForeColor = true;
         lblUser.Appearance.Options.UseFont = true;
 
+        _topBar.Controls.Add(_btnBack);
         _topBar.Controls.Add(_lblPageTitle);
         _topBar.Controls.Add(lblUser);
         _topBar.Controls.Add(topBorder);
 
-        // 3. Ana İçerik Alanı
+        // 3. Ana içerik alanı
         _contentHost.Dock = DockStyle.Fill;
         _contentHost.BackColor = UiTheme.PageBg;
 
@@ -176,7 +184,8 @@ public class FrmMain : XtraForm
             AddMenuItem("⚙️", "Ayarlar", () => new FrmSettings(services.Planner, services.Auth, session));
         }
 
-        // Giriş yapıldığında doğrudan Ana Sayfa açılır ve turuncu vurgulanır
+        UpdateBackButton();
+
         if (_menuItems.Count > 0)
         {
             var homeItem = _menuItems[0];
@@ -211,6 +220,41 @@ public class FrmMain : XtraForm
             OpenSection(match.Button, match.Title, match.Factory);
     }
 
+    private void GoBack()
+    {
+        while (_history.Count > 0)
+        {
+            string title = _history.Pop();
+            var match = _menuItems.FirstOrDefault(m => m.Title == title);
+            if (match.Button is null) continue;
+
+            OpenSection(match.Button, match.Title, match.Factory, recordHistory: false);
+            break;
+        }
+        UpdateBackButton();
+    }
+
+    private void UpdateBackButton()
+    {
+        bool can = _history.Count > 0;
+        _btnBack.Enabled = can;
+        UiTheme.StyleFlatButton(
+            _btnBack,
+            can ? UiTheme.NavySoft : Color.FromArgb(222, 227, 247),
+            can ? Color.White : Color.FromArgb(150, 158, 195),
+            new Font("Segoe UI", 9.5f, FontStyle.Bold));
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == (Keys.Alt | Keys.Left))
+        {
+            GoBack();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     private void SetSidebarExpanded(bool expanded)
     {
         if (_sidebarExpanded == expanded) return;
@@ -231,20 +275,22 @@ public class FrmMain : XtraForm
         }
     }
 
-    private void OpenSection(SimpleButton activeBtn, string title, Func<Control> factory)
+    private void OpenSection(SimpleButton activeBtn, string title, Func<Control> factory, bool recordHistory = true)
     {
         try
         {
-            var next = factory();
-            _lblPageTitle.Text = title;
+            Control? cached = null;
+            if (KeepAliveTitles.Contains(title))
+                _keepAlive.TryGetValue(title, out cached);
 
-            foreach (var (btn, _, _, _) in _menuItems)
-                StyleMenuButton(btn, btn == activeBtn);
+            bool isNew = cached is null;
+            Control next = cached ?? factory();
 
             if (_activeView is not null)
             {
                 _contentHost.Controls.Remove(_activeView);
-                _activeView.Dispose();
+                if (!_keepAlive.ContainsValue(_activeView))
+                    _activeView.Dispose();
                 _activeView = null;
             }
 
@@ -253,19 +299,33 @@ public class FrmMain : XtraForm
                 form.TopLevel = false;
                 form.FormBorderStyle = FormBorderStyle.None;
                 form.Dock = DockStyle.Fill;
-                ApplySoftStyleRecursive(form);
+                if (isNew) ApplySoftStyleRecursive(form);
                 _contentHost.Controls.Add(form);
-                _activeView = form;
                 form.Show();
             }
             else
             {
                 next.Dock = DockStyle.Fill;
-                ApplySoftStyleRecursive(next);
+                if (isNew) ApplySoftStyleRecursive(next);
                 _contentHost.Controls.Add(next);
-                _activeView = next;
                 next.Show();
             }
+
+            _activeView = next;
+            if (isNew && KeepAliveTitles.Contains(title))
+                _keepAlive[title] = next;
+            if (isNew)
+                UiTheme.AutoLayoutGridsRecursive(next);
+
+            _lblPageTitle.Text = title;
+            foreach (var (btn, _, _, _) in _menuItems)
+                StyleMenuButton(btn, btn == activeBtn);
+
+            if (recordHistory && _currentTitle is not null && _currentTitle != title
+                && (_history.Count == 0 || _history.Peek() != _currentTitle))
+                _history.Push(_currentTitle);
+            _currentTitle = title;
+            UpdateBackButton();
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -277,22 +337,27 @@ public class FrmMain : XtraForm
         }
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            foreach (var view in _keepAlive.Values)
+                view.Dispose();
+            _keepAlive.Clear();
+        }
+        base.Dispose(disposing);
+    }
+
     private static void StyleMenuButton(SimpleButton btn, bool active)
     {
         if (active)
         {
-            UiTheme.StyleFlatButton(
-                btn,
-                Color.FromArgb(230, 120, 85),
-                Color.White,
+            UiTheme.StyleFlatButton(btn, UiTheme.OrangeAccent, Color.White,
                 new Font("Segoe UI", 9.5f, FontStyle.Bold));
         }
         else
         {
-            UiTheme.StyleFlatButton(
-                btn,
-                Color.FromArgb(66, 74, 128),
-                Color.FromArgb(203, 213, 225),
+            UiTheme.StyleFlatButton(btn, UiTheme.Sidebar, UiTheme.MenuText,
                 new Font("Segoe UI", 9.5f, FontStyle.Regular));
         }
     }

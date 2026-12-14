@@ -26,12 +26,12 @@ public class FrmMistakes : XtraForm
             Text = "AI testlerinde yanlış yaptığınız veya boş bıraktığınız sorular burada birikir.",
             Location = new Point(16, 17)
         };
-        lbl.Appearance.ForeColor = Color.FromArgb(70, 80, 110);
+        lbl.Appearance.ForeColor = Color.FromArgb(70, 78, 130);
 
         var btnLearned = new SimpleButton { Text = "✔ Öğrendim (Listeden Çıkar)" };
         btnLearned.SetBounds(740, 10, 210, 32);
         btnLearned.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnLearned.Appearance.BackColor = Color.FromArgb(230, 120, 85);
+        btnLearned.Appearance.BackColor = Color.FromArgb(242, 105, 70);
         btnLearned.Appearance.ForeColor = Color.White;
         btnLearned.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         btnLearned.Click += (s, e) => MarkLearned();

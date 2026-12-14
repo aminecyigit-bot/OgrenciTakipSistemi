@@ -56,7 +56,7 @@ public class FrmCoachingAndAnnouncements : XtraForm
 
             var btnSaveNote = new SimpleButton { Text = "Görüşme Kaydet" };
             btnSaveNote.SetBounds(820, 34, 150, 28);
-            btnSaveNote.Appearance.BackColor = Color.FromArgb(230, 120, 85);
+            btnSaveNote.Appearance.BackColor = Color.FromArgb(242, 105, 70);
             btnSaveNote.Appearance.ForeColor = Color.White;
             btnSaveNote.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             btnSaveNote.Click += (s, e) => SaveNote();
@@ -99,7 +99,7 @@ public class FrmCoachingAndAnnouncements : XtraForm
 
             var btnAnn = new SimpleButton { Text = "Duyuru Yayınla" };
             btnAnn.SetBounds(820, 34, 150, 28);
-            btnAnn.Appearance.BackColor = Color.FromArgb(66, 74, 128);
+            btnAnn.Appearance.BackColor = Color.FromArgb(62, 70, 160);
             btnAnn.Appearance.ForeColor = Color.White;
             btnAnn.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             btnAnn.Click += (s, e) => PublishAnnouncement();
