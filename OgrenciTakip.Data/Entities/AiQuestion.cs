@@ -14,4 +14,5 @@ public class AiQuestion : BaseEntity
     public string CorrectOption { get; set; } = "A";
     public string? Explanation { get; set; }
     public string? StudentAnswer { get; set; }
+    public bool IsReviewed { get; set; }
 }

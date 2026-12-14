@@ -194,7 +194,7 @@ public class PlannerService : IPlannerService
             .Include(q => q.AiQuiz).ThenInclude(z => z.Topic).ThenInclude(t => t.Course)
             .Where(q => q.AiQuiz.StudentProfile.UserId == userId
                      && q.AiQuiz.IsCompleted
-                     && q.StudentAnswer != q.CorrectOption)
+                     && !q.IsReviewed && q.StudentAnswer != q.CorrectOption)
             .OrderByDescending(q => q.AiQuiz.CreatedAt)
             .ToList()
             .Select(q => new MistakeItem(
@@ -209,6 +209,29 @@ public class PlannerService : IPlannerService
             .ToList();
     }
 
+    public MistakeDetail? GetMistakeDetail(int userId, int questionId)
+    {
+        var q = _db.AiQuestions
+            .AsNoTracking()
+            .Include(x => x.AiQuiz).ThenInclude(z => z.Topic).ThenInclude(t => t.Course)
+            .FirstOrDefault(x => x.Id == questionId && x.AiQuiz.StudentProfile.UserId == userId);
+
+        if (q is null) return null;
+
+        return new MistakeDetail(
+            q.Id,
+            q.AiQuiz.Topic.Course.Name,
+            q.AiQuiz.Topic.Name,
+            MathTextFormatter.Format(q.QuestionText),
+            MathTextFormatter.Format(q.OptionA),
+            MathTextFormatter.Format(q.OptionB),
+            MathTextFormatter.Format(q.OptionC),
+            MathTextFormatter.Format(q.OptionD),
+            string.IsNullOrWhiteSpace(q.StudentAnswer) ? "Boş" : q.StudentAnswer,
+            q.CorrectOption,
+            MathTextFormatter.Format(q.Explanation ?? string.Empty));
+    }
+
     public OperationResult MarkMistakeReviewed(int userId, int questionId)
     {
         var q = _db.AiQuestions
@@ -217,7 +240,7 @@ public class PlannerService : IPlannerService
 
         if (q is null) return new OperationResult(false, "Soru bulunamadı.");
 
-        q.StudentAnswer = q.CorrectOption;
+        q.IsReviewed = true;
         _db.SaveChanges();
         return new OperationResult(true, "Soru tekrar edildi olarak işaretlendi ve hata defterinden çıkarıldı.");
     }

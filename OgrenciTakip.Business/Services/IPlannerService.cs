@@ -63,6 +63,7 @@ public interface IPlannerService
 
     IReadOnlyList<MistakeItem> GetMistakes(int userId);
     OperationResult MarkMistakeReviewed(int userId, int questionId);
+    MistakeDetail? GetMistakeDetail(int userId, int questionId);
 
     IReadOnlyList<CoachingNoteItem> GetCoachingNotes(UserSession session);
     OperationResult AddCoachingNote(UserSession session, int studentProfileId, DateTime date, string summary, string? nextGoal);

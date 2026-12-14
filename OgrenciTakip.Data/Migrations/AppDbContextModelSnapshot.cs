@@ -37,6 +37,9 @@ namespace OgrenciTakip.Data.Migrations
                     b.Property<string>("Explanation")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsReviewed")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("OptionA")
                         .IsRequired()
                         .HasColumnType("TEXT");
