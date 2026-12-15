@@ -16,4 +16,6 @@ public interface IUserService
 {
     IReadOnlyList<UserListItem> GetAll();
     OperationResult SetActive(int userId, bool isActive, int actingUserId);
+    OperationResult UpdateUser(UserSession session, int targetUserId, string fullName);
+    OperationResult DeleteUser(UserSession session, int targetUserId);
 }

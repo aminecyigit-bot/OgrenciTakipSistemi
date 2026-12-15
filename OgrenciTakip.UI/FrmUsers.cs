@@ -23,27 +23,33 @@ public class FrmUsers : XtraForm
         _session = session;
 
         Text = "Kullanıcı Yönetimi";
-        ClientSize = new Size(860, 480);
+        ClientSize = new Size(920, 500);
         StartPosition = FormStartPosition.CenterParent;
 
-        var btnNew = new SimpleButton { Text = "Yeni Kullanıcı" };
-        btnNew.SetBounds(10, 10, 130, 32);
+        var btnNew = new SimpleButton { Text = "+ Yeni Kullanıcı" };
+        btnNew.SetBounds(10, 10, 138, 34);
+        UiTheme.StyleFlatButton(btnNew, UiTheme.OrangeAccent, Color.White, new Font("Segoe UI", 9f, FontStyle.Bold));
         btnNew.Click += (s, e) => AddUser();
 
-        var btnRefresh = new SimpleButton { Text = "Yenile" };
-        btnRefresh.SetBounds(150, 10, 100, 32);
+        var btnRefresh = new CircularRefreshButton { Location = new Point(156, 10) };
         btnRefresh.Click += (s, e) => LoadData();
+
+        var btnEditUserName = new SimpleButton { Text = "✏️ Adını Düzenle" };
+        btnEditUserName.SetBounds(200, 10, 150, 34);
+        UiTheme.StyleFlatButton(btnEditUserName, Color.FromArgb(30, 170, 120), Color.White, new Font("Segoe UI", 9f, FontStyle.Bold));
+        btnEditUserName.Click += (s, e) => EditSelectedUserName();
 
         var lblHint = new LabelControl
         {
             Text = "İpucu: Hesabı aktif/pasif yapmak için Aktif sütunundaki kutucuğa tıklayın.",
-            Location = new Point(270, 18)
+            Location = new Point(464, 19)
         };
+        lblHint.Appearance.ForeColor = UiTheme.TextMuted;
 
         _grid.MainView = _view;
         _grid.ViewCollection.Add(_view);
         _view.GridControl = _grid;
-        _grid.SetBounds(10, 52, 840, 418);
+        _grid.SetBounds(10, 54, 900, 436);
         _grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
         _view.OptionsView.ShowGroupPanel = false;
@@ -59,7 +65,6 @@ public class FrmUsers : XtraForm
         colCreated.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
         colCreated.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
 
-        // Sadece Aktif sütunu düzenlenebilir (kutucuk).
         foreach (GridColumn column in _view.Columns)
             column.OptionsColumn.AllowEdit = false;
         colActive.OptionsColumn.AllowEdit = true;
@@ -70,7 +75,11 @@ public class FrmUsers : XtraForm
         colActive.ColumnEdit = chk;
         _view.CellValueChanged += OnCellValueChanged;
 
-        Controls.AddRange(new Control[] { btnNew, btnRefresh, lblHint, _grid });
+        var btnDeleteUser = new SimpleButton { Text = "🗑️ Sil" };
+        btnDeleteUser.SetBounds(360, 10, 92, 34);
+        UiTheme.StyleFlatButton(btnDeleteUser, UiTheme.LogoutRed, Color.White, new Font("Segoe UI", 9f, FontStyle.Bold));
+        btnDeleteUser.Click += (s, e) => DeleteSelectedUser();
+        Controls.AddRange(new Control[] { btnNew, btnRefresh, btnEditUserName, btnDeleteUser, lblHint, _grid });
         Load += (s, e) => LoadData();
     }
 
@@ -86,6 +95,24 @@ public class FrmUsers : XtraForm
             LoadData();
     }
 
+    private void EditSelectedUserName()
+    {
+        if (_view.GetFocusedRow() is not UserListItem selected)
+        {
+            XtraMessageBox.Show("Önce listeden bir kullanıcı seçin.");
+            return;
+        }
+
+        string? newName = XtraInputBox.Show("Yeni Ad Soyad bilgisini girin:", "Kullanıcı Adını Düzenle", selected.FullName);
+        if (string.IsNullOrWhiteSpace(newName) || newName.Trim() == selected.FullName) return;
+
+        var res = _users.UpdateUser(_session, selected.Id, newName);
+        if (!res.Success)
+            XtraMessageBox.Show(res.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        else
+            LoadData();
+    }
+
     private void OnCellValueChanged(object sender, CellValueChangedEventArgs e)
     {
         if (e.Column.FieldName != nameof(UserListItem.IsActive)) return;
@@ -95,7 +122,24 @@ public class FrmUsers : XtraForm
         if (!result.Success)
             XtraMessageBox.Show(result.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
-        // Listeyi veritabanındaki gerçek durumla yenile (hata olduysa kutucuk eski haline döner).
         BeginInvoke(new Action(LoadData));
+    }
+
+    private void DeleteSelectedUser()
+    {
+        if (_view.GetFocusedRow() is not UserListItem selected)
+        {
+            XtraMessageBox.Show("Önce listeden bir kullanıcı seçin.");
+            return;
+        }
+        if (XtraMessageBox.Show($"'{selected.FullName}' kullanıcısını silmek istediğinize emin misiniz?", "Silme Onayı",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            return;
+
+        var res = _users.DeleteUser(_session, selected.Id);
+        if (!res.Success)
+            XtraMessageBox.Show(res.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        else
+            LoadData();
     }
 }

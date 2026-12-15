@@ -25,19 +25,18 @@ public class FrmStudents : XtraForm
         ClientSize = new Size(980, 640);
         StartPosition = FormStartPosition.CenterParent;
 
-        var btnRefresh = new SimpleButton { Text = "Yenile" };
-        btnRefresh.SetBounds(10, 10, 100, 32);
+        var btnRefresh = new CircularRefreshButton { Location = new Point(10, 9) };
         btnRefresh.Click += (s, e) => LoadStudents();
         Controls.Add(btnRefresh);
 
         if (session.IsAdmin)
         {
             var btnAssign = new SimpleButton { Text = "Koç Ata" };
-            btnAssign.SetBounds(120, 10, 130, 32);
+            btnAssign.SetBounds(54, 10, 130, 32);
             btnAssign.Click += (s, e) => AssignCoach();
 
             var btnUnassign = new SimpleButton { Text = "Koç Atamasını Kaldır" };
-            btnUnassign.SetBounds(260, 10, 190, 32);
+            btnUnassign.SetBounds(194, 10, 190, 32);
             btnUnassign.Click += (s, e) => UnassignCoach();
 
             Controls.AddRange(new Control[] { btnAssign, btnUnassign });
@@ -47,7 +46,7 @@ public class FrmStudents : XtraForm
             Controls.Add(new LabelControl
             {
                 Text = "Yalnızca size atanmış öğrenciler listelenir.",
-                Location = new Point(130, 18)
+                Location = new Point(56, 18)
             });
         }
 

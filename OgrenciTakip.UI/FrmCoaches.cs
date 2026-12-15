@@ -22,14 +22,13 @@ public class FrmCoaches : XtraForm
         ClientSize = new Size(900, 480);
         StartPosition = FormStartPosition.CenterParent;
 
-        var btnRefresh = new SimpleButton { Text = "Yenile" };
-        btnRefresh.SetBounds(10, 10, 100, 32);
+        var btnRefresh = new CircularRefreshButton { Location = new Point(10, 9) };
         btnRefresh.Click += (s, e) => LoadData();
 
         var lblHint = new LabelControl
         {
             Text = "Koç atamak için Öğrenciler ekranını kullanın. Yeni koç eklemek için Kullanıcı Yönetimi.",
-            Location = new Point(130, 18)
+            Location = new Point(56, 18)
         };
 
         _grid.MainView = _view;
