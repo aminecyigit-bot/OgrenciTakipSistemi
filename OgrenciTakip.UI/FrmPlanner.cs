@@ -7,7 +7,6 @@ using OgrenciTakip.Business.Services;
 
 namespace OgrenciTakip.UI;
 
-// Videodaki "Programım" (Görevler ve Ödevler) Ekranı
 public class FrmPlanner : XtraForm
 {
     private readonly IPlannerService _planner;
@@ -31,7 +30,7 @@ public class FrmPlanner : XtraForm
         _session = session;
 
         Text = session.IsStudent ? "Programım ve Görevlerim" : "Öğrenci Programı ve Ödev Atama";
-        ClientSize = new Size(1000, 620);
+        ClientSize = new Size(1060, 620);
 
         var pnlTop = new PanelControl { Dock = DockStyle.Top, Height = 105 };
         int x = 16;
@@ -39,55 +38,67 @@ public class FrmPlanner : XtraForm
         if (!session.IsStudent)
         {
             var lblSt = new LabelControl { Text = "Öğrenci Seç", Location = new Point(x, 12) };
-            _cmbStudent.SetBounds(x, 32, 190, 24);
+            _cmbStudent.SetBounds(x, 32, 185, 24);
             _cmbStudent.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             var list = _students.GetStudents(session);
             foreach (var s in list)
                 _cmbStudent.Properties.Items.Add(new StudentChoice(s.StudentProfileId, $"{s.FullName} ({s.StudentNumber})"));
             if (_cmbStudent.Properties.Items.Count > 0) _cmbStudent.SelectedIndex = 0;
             pnlTop.Controls.AddRange(new Control[] { lblSt, _cmbStudent });
-            x += 200;
+            x += 195;
         }
 
         var lblCourse = new LabelControl { Text = "Ders", Location = new Point(x, 12) };
-        _cmbCourse.SetBounds(x, 32, 130, 24);
+        _cmbCourse.SetBounds(x, 32, 125, 24);
         _cmbCourse.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _cmbCourse.Properties.Items.Add("Genel");
         foreach (var c in _catalog.GetCourses())
             _cmbCourse.Properties.Items.Add(c.Name);
         _cmbCourse.SelectedIndex = 0;
-        x += 140;
+        x += 135;
 
         var lblTitle = new LabelControl { Text = "Görev / Ödev Açıklaması", Location = new Point(x, 12) };
-        _txtTitle.SetBounds(x, 32, session.IsStudent ? 360 : 250, 24);
-        x += (session.IsStudent ? 370 : 260);
+        _txtTitle.SetBounds(x, 32, session.IsStudent ? 360 : 225, 24);
+        x += (session.IsStudent ? 370 : 235);
 
         var lblDate = new LabelControl { Text = "Hedef Tarih", Location = new Point(x, 12) };
-        _dtDue.SetBounds(x, 32, 110, 24);
+        _dtDue.SetBounds(x, 32, 108, 24);
         _dtDue.DateTime = DateTime.Today;
-        x += 120;
+        x += 116;
 
         var lblMin = new LabelControl { Text = "Süre (dk)", Location = new Point(x, 12) };
-        _spnMin.SetBounds(x, 32, 75, 24);
+        _spnMin.SetBounds(x, 32, 70, 24);
         _spnMin.Properties.IsFloatValue = false;
         _spnMin.Properties.MinValue = 5;
         _spnMin.Properties.MaxValue = 600;
         _spnMin.Value = 45;
-        x += 88;
+        x += 80;
 
         var btnAdd = new SimpleButton { Text = session.IsStudent ? "+ Görev Ekle" : "+ Ödev Ata" };
-        btnAdd.SetBounds(x, 26, 130, 34);
-        btnAdd.Appearance.BackColor = Color.FromArgb(242, 105, 70);
-        btnAdd.Appearance.ForeColor = Color.White;
-        btnAdd.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-        btnAdd.Click += (s, e) => AddTask();
+        btnAdd.SetBounds(x, 26, 124, 34);
+        btnAdd.Cursor = Cursors.Hand;
+        UiTheme.StyleFlatButton(btnAdd, UiTheme.OrangeAccent, Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        btnAdd.Click += (_, _) => AddTask();
+        x += 132;
+
+        if (!session.IsStudent)
+        {
+            var btnDelete = new SimpleButton { Text = "🗑️ Görevi Sil" };
+            btnDelete.SetBounds(x, 26, 122, 34);
+            btnDelete.Cursor = Cursors.Hand;
+            UiTheme.StyleFlatButton(btnDelete, UiTheme.LogoutRed, Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+            btnDelete.Click += (_, _) => DeleteSelectedTask();
+            pnlTop.Controls.Add(btnDelete);
+        }
 
         var lblHint = new LabelControl
         {
-            Text = "İpucu: Bir görevi tamamladığınızda tablodaki 'Tamamlandı' kutucuğuna tıklayabilirsiniz.",
+            Text = session.IsStudent
+                ? "İpucu: Bir görevi tamamladığınızda tablodaki 'Tamamlandı' kutucuğuna tıklayabilirsiniz."
+                : "İpucu: Atanan bir görevi kaldırmak için satır sonundaki (×) simgesine veya 'Görevi Sil' butonuna basabilirsiniz.",
             Location = new Point(16, 72)
         };
-        lblHint.Appearance.ForeColor = Color.DimGray;
+        lblHint.Appearance.ForeColor = UiTheme.TextMuted;
 
         pnlTop.Controls.AddRange(new Control[]
         {
@@ -99,7 +110,6 @@ public class FrmPlanner : XtraForm
         _grid.ViewCollection.Add(_view);
         _view.GridControl = _grid;
         _view.OptionsView.ShowGroupPanel = false;
-        _view.OptionsView.ColumnAutoWidth = true;
 
         if (!session.IsStudent)
             _view.Columns.AddVisible(nameof(TaskItem.StudentName), "Öğrenci");
@@ -118,10 +128,10 @@ public class FrmPlanner : XtraForm
         colDone.OptionsColumn.AllowEdit = true;
 
         var chk = new DevExpress.XtraEditors.Repository.RepositoryItemCheckEdit();
-        chk.EditValueChanged += (s, e) => _view.PostEditor();
+        chk.EditValueChanged += (_, _) => _view.PostEditor();
         _grid.RepositoryItems.Add(chk);
         colDone.ColumnEdit = chk;
-        _view.CellValueChanged += (s, e) =>
+        _view.CellValueChanged += (_, e) =>
         {
             if (e.Column.FieldName != nameof(TaskItem.IsCompleted)) return;
             if (_view.GetRow(e.RowHandle) is not TaskItem item) return;
@@ -129,15 +139,15 @@ public class FrmPlanner : XtraForm
             BeginInvoke(new Action(LoadData));
         };
 
+        if (!session.IsStudent)
+            UiTheme.AttachCircularDeleteColumn(_grid, _view, DeleteSelectedTask);
+
         Controls.Add(_grid);
         Controls.Add(pnlTop);
-        Load += (s, e) => LoadData();
+        Load += (_, _) => LoadData();
     }
 
-    private void LoadData()
-    {
-        _grid.DataSource = _planner.GetTasks(_session).ToList();
-    }
+    private void LoadData() => _grid.DataSource = _planner.GetTasks(_session).ToList();
 
     private void AddTask()
     {
@@ -150,6 +160,32 @@ public class FrmPlanner : XtraForm
         }
         _txtTitle.Text = string.Empty;
         LoadData();
+    }
+
+    private void DeleteSelectedTask()
+    {
+        if (_view.GetFocusedRow() is not TaskItem item)
+        {
+            XtraMessageBox.Show("Önce listeden silinecek bir görev seçin.");
+            return;
+        }
+
+        if (XtraMessageBox.Show($"'{item.Title}' görevini silmek istediğinize emin misiniz?", "Görevi Sil",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            return;
+
+        try
+        {
+            var res = _planner.DeleteTask(_session, item.Id);
+            if (!res.Success)
+                XtraMessageBox.Show(res.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            else
+                LoadData();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            XtraMessageBox.Show(ex.Message, "Yetki", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     private sealed record StudentChoice(int ProfileId, string Label)

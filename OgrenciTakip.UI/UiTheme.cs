@@ -1,7 +1,8 @@
 ﻿using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using DevExpress.LookAndFeel;
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
@@ -22,8 +23,23 @@ public static class UiTheme
     public static readonly Color TextMain = Color.FromArgb(40, 48, 100);
     public static readonly Color TextMuted = Color.FromArgb(96, 106, 150);
 
-    private static readonly string[] LongTextHints =
-        { "Text", "Note", "Summary", "Explanation", "Content", "Message", "Description", "NextGoal", "Students", "Coaches", "Title" };
+    private static Bitmap? _watermarkLogo;
+
+    private static Bitmap GetWatermarkLogo()
+    {
+        if (_watermarkLogo is not null) return _watermarkLogo;
+
+        using var raw = Branding.CreateLogo(170);
+        var faded = new Bitmap(raw.Width, raw.Height);
+        using var g = Graphics.FromImage(faded);
+        var matrix = new ColorMatrix { Matrix33 = 0.09f };
+        using var attrs = new ImageAttributes();
+        attrs.SetColorMatrix(matrix, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+        g.DrawImage(raw, new Rectangle(0, 0, raw.Width, raw.Height), 0, 0, raw.Width, raw.Height, GraphicsUnit.Pixel, attrs);
+
+        _watermarkLogo = faded;
+        return _watermarkLogo;
+    }
 
     public static void ApplyRoundCorners(Control control, int radius = 16) { }
 
@@ -67,30 +83,39 @@ public static class UiTheme
         grid.LookAndFeel.Style = LookAndFeelStyle.Flat;
 
         view.OptionsView.ShowIndicator = false;
-        view.OptionsView.ShowVerticalLines = DevExpress.Utils.DefaultBoolean.False;
-        view.OptionsView.ShowHorizontalLines = DevExpress.Utils.DefaultBoolean.True;
+        view.OptionsView.ShowVerticalLines = DefaultBoolean.False;
+        view.OptionsView.ShowHorizontalLines = DefaultBoolean.True;
         view.OptionsView.EnableAppearanceEvenRow = true;
+        view.OptionsView.ColumnAutoWidth = true;
+        view.ScrollStyle = ScrollStyleFlags.LiveVertScroll;
         view.RowHeight = 36;
         view.ColumnPanelRowHeight = 38;
 
-        view.Appearance.HeaderPanel.BackColor = Color.FromArgb(226, 231, 255);
+        view.Appearance.Empty.BackColor = Color.FromArgb(248, 249, 255);
+        view.Appearance.Empty.Options.UseBackColor = true;
+
+        view.Appearance.HeaderPanel.BackColor = Color.FromArgb(224, 230, 255);
         view.Appearance.HeaderPanel.ForeColor = NavyDark;
         view.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        view.Appearance.HeaderPanel.TextOptions.HAlignment = HorzAlignment.Near;
         view.Appearance.HeaderPanel.Options.UseBackColor = true;
         view.Appearance.HeaderPanel.Options.UseForeColor = true;
         view.Appearance.HeaderPanel.Options.UseFont = true;
+        view.Appearance.HeaderPanel.Options.UseTextOptions = true;
 
         view.Appearance.Row.BackColor = Color.White;
         view.Appearance.Row.ForeColor = TextMain;
         view.Appearance.Row.Font = new Font("Segoe UI", 9.5f);
+        view.Appearance.Row.TextOptions.HAlignment = HorzAlignment.Near;
         view.Appearance.Row.Options.UseBackColor = true;
         view.Appearance.Row.Options.UseForeColor = true;
         view.Appearance.Row.Options.UseFont = true;
+        view.Appearance.Row.Options.UseTextOptions = true;
 
-        view.Appearance.EvenRow.BackColor = Color.FromArgb(245, 247, 255);
+        view.Appearance.EvenRow.BackColor = Color.FromArgb(244, 246, 255);
         view.Appearance.EvenRow.Options.UseBackColor = true;
 
-        view.Appearance.FocusedRow.BackColor = Color.FromArgb(214, 224, 255);
+        view.Appearance.FocusedRow.BackColor = Color.FromArgb(212, 222, 255);
         view.Appearance.FocusedRow.ForeColor = NavyDark;
         view.Appearance.FocusedRow.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         view.Appearance.FocusedRow.Options.UseBackColor = true;
@@ -100,9 +125,156 @@ public static class UiTheme
         view.Appearance.HorzLine.BackColor = Color.FromArgb(226, 231, 250);
         view.Appearance.HorzLine.Options.UseBackColor = true;
 
-        // Veri her degistiginde sutun genisliklerini otomatik duzenle
+        grid.Paint -= OnGridPaintWatermark;
+        grid.Paint += OnGridPaintWatermark;
+
         grid.DataSourceChanged -= OnGridDataSourceChanged;
         grid.DataSourceChanged += OnGridDataSourceChanged;
+    }
+
+    // Satirlarin en sagina hafif saydam yuvarlak icinde 'i' detay ikonu ekler
+        public static void AttachCircularDeleteColumn(GridControl grid, GridView view, Action onDeleteClick)
+    {
+        var colDel = view.Columns.AddVisible("RowDeleteIcon", "");
+        colDel.Tag = "InfoIconCol";
+        colDel.UnboundType = DevExpress.Data.UnboundColumnType.String;
+        colDel.OptionsColumn.AllowEdit = false;
+        colDel.OptionsColumn.AllowSort = DefaultBoolean.False;
+        colDel.OptionsColumn.AllowMove = false;
+        colDel.OptionsColumn.FixedWidth = true;
+        colDel.Width = 42;
+        colDel.MinWidth = 42;
+        colDel.MaxWidth = 42;
+
+        view.CustomDrawCell += (_, e) =>
+        {
+            if (e.Column != colDel) return;
+            e.DefaultDraw();
+
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int d = 22;
+            int cx = e.Bounds.X + (e.Bounds.Width - d) / 2;
+            int cy = e.Bounds.Y + (e.Bounds.Height - d) / 2;
+            var circleRect = new RectangleF(cx, cy, d, d);
+
+            bool isFocused = e.RowHandle == view.FocusedRowHandle;
+            using (var fill = new SolidBrush(Color.FromArgb(isFocused ? 65 : 28, 225, 72, 90)))
+                g.FillEllipse(fill, circleRect);
+
+            using (var pen = new Pen(Color.FromArgb(isFocused ? 175 : 95, 225, 72, 90), 1.3f))
+                g.DrawEllipse(pen, circleRect);
+
+            using var xPen = new Pen(Color.FromArgb(isFocused ? 235 : 175, 210, 52, 72), 1.7f)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            float m = 6.5f;
+            g.DrawLine(xPen, cx + m, cy + m, cx + d - m, cy + d - m);
+            g.DrawLine(xPen, cx + d - m, cy + m, cx + m, cy + d - m);
+
+            e.Handled = true;
+        };
+
+        view.MouseMove += (_, e) =>
+        {
+            var hit = view.CalcHitInfo(e.Location);
+            grid.Cursor = (hit.InRowCell && hit.Column == colDel) ? Cursors.Hand : Cursors.Default;
+        };
+
+        view.RowCellClick += (_, e) =>
+        {
+            if (e.Column == colDel && e.RowHandle >= 0)
+            {
+                view.FocusedRowHandle = e.RowHandle;
+                onDeleteClick();
+            }
+        };
+    }
+
+    public static void AttachCircularInfoColumn(GridControl grid, GridView view, Action onDetailClick)
+    {
+        var colInfo = view.Columns.AddVisible("RowInfoIcon", "");
+        colInfo.Tag = "InfoIconCol";
+        colInfo.UnboundType = DevExpress.Data.UnboundColumnType.String;
+        colInfo.OptionsColumn.AllowEdit = false;
+        colInfo.OptionsColumn.AllowSort = DefaultBoolean.False;
+        colInfo.OptionsColumn.AllowMove = false;
+        colInfo.OptionsColumn.FixedWidth = true;
+        colInfo.Width = 42;
+        colInfo.MinWidth = 42;
+        colInfo.MaxWidth = 42;
+
+        view.CustomDrawCell += (_, e) =>
+        {
+            if (e.Column != colInfo) return;
+            e.DefaultDraw();
+
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int d = 22;
+            int cx = e.Bounds.X + (e.Bounds.Width - d) / 2;
+            int cy = e.Bounds.Y + (e.Bounds.Height - d) / 2;
+            var circleRect = new RectangleF(cx, cy, d, d);
+
+            bool isFocused = e.RowHandle == view.FocusedRowHandle;
+            using (var fill = new SolidBrush(Color.FromArgb(isFocused ? 72 : 34, 82, 92, 190)))
+                g.FillEllipse(fill, circleRect);
+
+            using (var pen = new Pen(Color.FromArgb(isFocused ? 170 : 95, 82, 92, 190), 1.3f))
+                g.DrawEllipse(pen, circleRect);
+
+            using var font = new Font("Georgia", 10.5f, FontStyle.Bold | FontStyle.Italic);
+            using var txtBrush = new SolidBrush(Color.FromArgb(isFocused ? 235 : 165, 52, 62, 155));
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString("i", font, txtBrush, new RectangleF(cx, cy - 0.5f, d, d), sf);
+
+            e.Handled = true;
+        };
+
+        view.MouseMove += (_, e) =>
+        {
+            var hit = view.CalcHitInfo(e.Location);
+            grid.Cursor = (hit.InRowCell && hit.Column == colInfo) ? Cursors.Hand : Cursors.Default;
+        };
+
+        view.RowCellClick += (_, e) =>
+        {
+            if (e.Column == colInfo && e.RowHandle >= 0)
+            {
+                view.FocusedRowHandle = e.RowHandle;
+                onDetailClick();
+            }
+        };
+    }
+
+    private static void OnGridPaintWatermark(object? sender, PaintEventArgs e)
+    {
+        if (sender is not GridControl grid || grid.MainView is not GridView view) return;
+
+        int headerH = view.ColumnPanelRowHeight > 0 ? view.ColumnPanelRowHeight : 38;
+        int rowsH = view.DataRowCount * (view.RowHeight > 0 ? view.RowHeight : 36);
+        int freeTop = headerH + rowsH + 12;
+        int freeHeight = grid.ClientSize.Height - freeTop;
+
+        if (freeHeight < 110) return;
+
+        var logo = GetWatermarkLogo();
+        int drawSize = Math.Min(150, freeHeight - 24);
+        int x = (grid.ClientSize.Width - drawSize) / 2;
+        int y = freeTop + (freeHeight - drawSize) / 2 - 10;
+
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        e.Graphics.DrawImage(logo, new Rectangle(x, y, drawSize, drawSize));
+
+        using var brush = new SolidBrush(Color.FromArgb(32, 62, 70, 160));
+        using var font = new Font("Segoe UI", 10f, FontStyle.Bold);
+        using var sf = new StringFormat { Alignment = StringAlignment.Center };
+        e.Graphics.DrawString($"{Branding.AppName}  •  {Branding.Tagline}", font, brush,
+            new RectangleF(0, y + drawSize + 4, grid.ClientSize.Width, 24), sf);
     }
 
     private static void OnGridDataSourceChanged(object? sender, EventArgs e)
@@ -126,61 +298,69 @@ public static class UiTheme
     {
         if (view.Columns.Count == 0) return;
 
-        bool compactRows = Equals(grid.Tag, "CompactRows");
-
+        // Yatay kaydirma cizgisi olmadan ekrana tam sigdirma
         view.OptionsView.ColumnAutoWidth = true;
-        view.OptionsView.RowAutoHeight = !compactRows;
-        if (compactRows)
-            view.RowHeight = 36;
-
-        RepositoryItemMemoEdit? memo = null;
+        view.ScrollStyle = ScrollStyleFlags.LiveVertScroll;
 
         foreach (GridColumn col in view.Columns)
         {
+            if (Equals(col.Tag, "InfoIconCol"))
+            {
+                col.OptionsColumn.FixedWidth = true;
+                col.Width = 42;
+                col.VisibleIndex = view.Columns.Count - 1;
+                continue;
+            }
+
             if (Equals(col.Tag, "ActionCol"))
             {
                 col.OptionsColumn.FixedWidth = true;
-                col.Width = 96;
+                col.Width = 88;
                 continue;
             }
 
             Type raw = col.ColumnType ?? typeof(object);
             Type type = Nullable.GetUnderlyingType(raw) ?? raw;
             string field = col.FieldName ?? string.Empty;
+            string caption = col.Caption ?? field;
 
-            if (type == typeof(DateTime))
+            // Baslik ve hucre hizalamasi: Sayisal veriler dahil hepsi SOLA hizali
+            col.AppearanceHeader.TextOptions.HAlignment = HorzAlignment.Near;
+            col.AppearanceHeader.Options.UseTextOptions = true;
+            col.AppearanceCell.TextOptions.HAlignment = HorzAlignment.Near;
+            col.AppearanceCell.Options.UseTextOptions = true;
+
+            if (type == typeof(bool))
             {
                 col.OptionsColumn.FixedWidth = true;
-                col.Width = 110;
+                col.Width = 64;
             }
-            else if (type == typeof(bool))
+            else if (type == typeof(DateTime))
             {
                 col.OptionsColumn.FixedWidth = true;
-                col.Width = 68;
+                col.Width = field.Contains("Created", StringComparison.OrdinalIgnoreCase) ? 132 : 104;
             }
             else if (type == typeof(int) || type == typeof(long) || type == typeof(double) || type == typeof(decimal))
             {
                 col.OptionsColumn.FixedWidth = true;
-                col.Width = 95;
+                col.Width = Math.Clamp(caption.Length * 9 + 22, 74, 130);
             }
-            else if (type == typeof(string) && LongTextHints.Any(h => field.Contains(h, StringComparison.OrdinalIgnoreCase)))
+            else if (field.Contains("Number", StringComparison.OrdinalIgnoreCase) || field.Contains("Role", StringComparison.OrdinalIgnoreCase))
+            {
+                col.OptionsColumn.FixedWidth = true;
+                col.Width = 108;
+            }
+            else if (field.Contains("Email", StringComparison.OrdinalIgnoreCase))
             {
                 col.OptionsColumn.FixedWidth = false;
-                col.Width = 420;
-                if (!compactRows && col.ColumnEdit is null)
-                {
-                    if (memo is null)
-                    {
-                        memo = new RepositoryItemMemoEdit { WordWrap = true, ScrollBars = ScrollBars.None };
-                        grid.RepositoryItems.Add(memo);
-                    }
-                    col.ColumnEdit = memo;
-                }
+                col.MinWidth = 175;
+                col.Width = 215;
             }
             else
             {
                 col.OptionsColumn.FixedWidth = false;
-                col.Width = 160;
+                col.MinWidth = 90;
+                col.Width = 165;
             }
         }
 
@@ -201,7 +381,6 @@ public static class UiTheme
     }
 }
 
-// Tiklandiginda 360 derece donen kucuk yuvarlak yenileme butonu
 public sealed class CircularRefreshButton : Control
 {
     private readonly System.Windows.Forms.Timer _animTimer = new() { Interval = 16 };
@@ -257,7 +436,6 @@ public sealed class CircularRefreshButton : Control
         using var pen = new Pen(Color.White, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         g.DrawArc(pen, -r, -r, r * 2, r * 2, 35f, 285f);
 
-        // Ok ucu (320 derece noktasinda)
         double rad = 320.0 * Math.PI / 180.0;
         float tipX = (float)(r * Math.Cos(rad));
         float tipY = (float)(r * Math.Sin(rad));

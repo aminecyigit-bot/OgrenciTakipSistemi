@@ -103,11 +103,17 @@ public class PlannerService : IPlannerService
 
     public OperationResult DeleteTask(UserSession session, int taskId)
     {
-        var task = _db.StudyTasks.Include(t => t.StudentProfile).FirstOrDefault(t => t.Id == taskId);
+        var task = _db.StudyTasks
+            .Include(t => t.StudentProfile)
+            .ThenInclude(s => s.Assignments)
+            .FirstOrDefault(t => t.Id == taskId);
         if (task is null) return new OperationResult(false, "Görev bulunamadı.");
 
         if (session.IsStudent && task.StudentProfile.UserId != session.Id)
             throw new UnauthorizedAccessException("Yalnızca kendi görevinizi silebilirsiniz.");
+
+        if (session.IsCoach && !task.StudentProfile.Assignments.Any(a => a.CoachId == session.Id))
+            throw new UnauthorizedAccessException("Yalnızca size atanmış öğrencilerin görevlerini silebilirsiniz.");
 
         _db.StudyTasks.Remove(task);
         _db.SaveChanges();
@@ -323,12 +329,14 @@ public class PlannerService : IPlannerService
 
     public OperationResult UpdateFullName(int userId, string newFullName)
     {
+        var user = _db.Users.Find(userId);
+        if (user is null) return new OperationResult(false, "Kullanıcı bulunamadı.");
+        if (user.Role != UserRole.Admin)
+            return new OperationResult(false, "Ad Soyad değişikliği yalnızca Sistem Yöneticisi tarafından yapılabilir.");
+
         newFullName = (newFullName ?? string.Empty).Trim();
         if (newFullName.Length < 3)
             return new OperationResult(false, "Ad soyad en az 3 karakter olmalıdır.");
-
-        var user = _db.Users.Find(userId);
-        if (user is null) return new OperationResult(false, "Kullanıcı bulunamadı.");
 
         user.FullName = newFullName;
         _db.SaveChanges();

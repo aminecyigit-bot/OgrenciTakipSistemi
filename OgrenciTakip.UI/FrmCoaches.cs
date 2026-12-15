@@ -5,7 +5,6 @@ using OgrenciTakip.Business.Services;
 
 namespace OgrenciTakip.UI;
 
-// Yönetici için koç listesi: her koçun öğrenci sayısı ve öğrencileri.
 public class FrmCoaches : XtraForm
 {
     private readonly IStudentService _students;
@@ -19,38 +18,60 @@ public class FrmCoaches : XtraForm
         _session = session;
 
         Text = "Koçlar";
-        ClientSize = new Size(900, 480);
-        StartPosition = FormStartPosition.CenterParent;
+        BackColor = UiTheme.PageBg;
 
-        var btnRefresh = new CircularRefreshButton { Location = new Point(10, 9) };
-        btnRefresh.Click += (s, e) => LoadData();
+        var topBar = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = UiTheme.PageBg };
 
         var lblHint = new LabelControl
         {
-            Text = "Koç atamak için Öğrenciler ekranını kullanın. Yeni koç eklemek için Kullanıcı Yönetimi.",
-            Location = new Point(56, 18)
+            Text = "Koç detay kartını açmak için satır sonundaki (i) simgesine tıklayın.",
+            Location = new Point(6, 15)
         };
+        lblHint.Appearance.ForeColor = UiTheme.TextMuted;
 
+        var btnRefresh = new CircularRefreshButton
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Location = new Point(topBar.Width - 40, 7)
+        };
+        btnRefresh.Click += (_, _) => LoadData();
+
+        topBar.Controls.AddRange(new Control[] { lblHint, btnRefresh });
+
+        var gridHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(4), BackColor = UiTheme.PageBg };
+        _grid.Dock = DockStyle.Fill;
         _grid.MainView = _view;
         _grid.ViewCollection.Add(_view);
         _view.GridControl = _grid;
-        _grid.SetBounds(10, 52, 880, 418);
-        _grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         _view.OptionsBehavior.Editable = false;
         _view.OptionsView.ShowGroupPanel = false;
-        _view.OptionsView.ColumnAutoWidth = true;
+
         _view.Columns.AddVisible(nameof(CoachListItem.FullName), "Koç");
         _view.Columns.AddVisible(nameof(CoachListItem.Email), "E-posta");
         _view.Columns.AddVisible(nameof(CoachListItem.IsActive), "Aktif");
         _view.Columns.AddVisible(nameof(CoachListItem.StudentCount), "Öğrenci Sayısı");
         _view.Columns.AddVisible(nameof(CoachListItem.Students), "Öğrenciler");
 
-        Controls.AddRange(new Control[] { btnRefresh, lblHint, _grid });
-        Load += (s, e) => LoadData();
+        UiTheme.AttachCircularInfoColumn(_grid, _view, OpenCoachDetail);
+
+        _view.DoubleClick += (_, _) =>
+        {
+            var hit = _view.CalcHitInfo(_grid.PointToClient(Control.MousePosition));
+            if (hit.InRow || hit.InRowCell) OpenCoachDetail();
+        };
+
+        gridHost.Controls.Add(_grid);
+        Controls.Add(gridHost);
+        Controls.Add(topBar);
+        Load += (_, _) => LoadData();
     }
 
-    private void LoadData()
+    private void LoadData() => _grid.DataSource = _students.GetCoaches(_session).ToList();
+
+    private void OpenCoachDetail()
     {
-        _grid.DataSource = _students.GetCoaches(_session).ToList();
+        if (_view.GetFocusedRow() is not CoachListItem coach) return;
+        using var dialog = FrmUserDetail.ForCoach(coach);
+        dialog.ShowDialog(this);
     }
 }

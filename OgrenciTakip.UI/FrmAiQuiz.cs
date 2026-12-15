@@ -18,8 +18,10 @@ public class FrmAiQuiz : XtraForm
     private readonly TextEdit _txtApiKey = new();
     private readonly SimpleButton _btnGenerate = new();
     private readonly SimpleButton _btnSubmit = new();
+    private readonly SimpleButton _btnBackToHistory = new();
     private readonly LabelControl _lblStatus = new();
 
+    private readonly Panel _pnlHistoryView = new();
     private readonly GridControl _gridHistory = new();
     private readonly GridView _viewHistory = new();
     private readonly PanelControl _pnlQuestions = new();
@@ -34,74 +36,88 @@ public class FrmAiQuiz : XtraForm
         _session = session;
 
         Text = "Yapay Zekâ Soru Üretimi ve Çözümü";
-        ClientSize = new Size(1060, 640);
+        BackColor = UiTheme.PageBg;
+        ClientSize = new Size(1080, 650);
 
-        // Üst ayar şeridi
-        var pnlTop = new PanelControl { Dock = DockStyle.Top, Height = 92 };
+        // Üst soru üretme ve kontrol şeridi
+        var pnlTop = new PanelControl { Dock = DockStyle.Top, Height = 96 };
 
-        var lblTopic = new LabelControl { Text = "Konu", Location = new Point(15, 12) };
-        _cmbTopic.SetBounds(15, 32, 260, 24);
+        var lblTopic = new LabelControl { Text = "Konu / Kapsam", Location = new Point(15, 12) };
+        _cmbTopic.SetBounds(15, 32, 265, 24);
         _cmbTopic.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        _cmbTopic.Properties.Items.Add(new TopicListItem(0, 0, "Karışık Deneme", "🌐 Tüm Konular (Karışık Test)"));
         _cmbTopic.Properties.Items.AddRange(_catalog.GetTopics().ToArray());
         if (_cmbTopic.Properties.Items.Count > 0) _cmbTopic.SelectedIndex = 0;
 
-        var lblDiff = new LabelControl { Text = "Zorluk", Location = new Point(285, 12) };
-        _cmbDifficulty.SetBounds(285, 32, 110, 24);
+        var lblDiff = new LabelControl { Text = "Zorluk", Location = new Point(290, 12) };
+        _cmbDifficulty.SetBounds(290, 32, 105, 24);
         _cmbDifficulty.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         _cmbDifficulty.Properties.Items.AddRange(new[] { "Kolay", "Orta", "Zor" });
         _cmbDifficulty.SelectedIndex = 1;
 
         var lblCount = new LabelControl { Text = "Soru (1-30)", Location = new Point(405, 12) };
-        _spnCount.SetBounds(405, 32, 85, 24);
+        _spnCount.SetBounds(405, 32, 80, 24);
         _spnCount.Properties.IsFloatValue = false;
         _spnCount.Properties.MinValue = 1;
         _spnCount.Properties.MaxValue = 30;
         _spnCount.Value = 5;
 
-        _btnGenerate.Text = "AI ile Soru Üret";
-        _btnGenerate.SetBounds(505, 26, 150, 34);
-        _btnGenerate.Appearance.BackColor = Color.FromArgb(70, 110, 235);
-        _btnGenerate.Appearance.ForeColor = Color.White;
-        _btnGenerate.Click += async (s, e) => await GenerateAsync();
+        _btnGenerate.Text = "✨ AI ile Soru Üret";
+        _btnGenerate.SetBounds(498, 26, 152, 34);
+        _btnGenerate.Cursor = Cursors.Hand;
+        UiTheme.StyleFlatButton(_btnGenerate, UiTheme.NavySoft, Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        _btnGenerate.Click += async (_, _) => await GenerateAsync();
 
-        _btnSubmit.Text = "Testi Bitir ve Kontrol Et";
-        _btnSubmit.SetBounds(665, 26, 175, 34);
-        _btnSubmit.Enabled = false;
-        _btnSubmit.Click += (s, e) => SubmitQuiz();
+        _btnSubmit.Text = "✔ Testi Bitir ve Kontrol Et";
+        _btnSubmit.SetBounds(660, 26, 185, 34);
+        _btnSubmit.Cursor = Cursors.Hand;
+        _btnSubmit.Visible = false;
+        UiTheme.StyleFlatButton(_btnSubmit, Color.FromArgb(30, 170, 120), Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        _btnSubmit.Click += (_, _) => SubmitQuiz();
 
-        _lblStatus.Location = new Point(15, 65);
+        _btnBackToHistory.Text = "← Test Listesine Dön";
+        _btnBackToHistory.SetBounds(855, 26, 165, 34);
+        _btnBackToHistory.Cursor = Cursors.Hand;
+        _btnBackToHistory.Visible = false;
+        UiTheme.StyleFlatButton(_btnBackToHistory, UiTheme.OrangeAccent, Color.White, new Font("Segoe UI", 9.5f, FontStyle.Bold));
+        _btnBackToHistory.Click += (_, _) => ShowHistoryView();
+
+        _lblStatus.Location = new Point(15, 68);
         _lblStatus.AutoSizeMode = LabelAutoSizeMode.Horizontal;
-        _lblStatus.Appearance.ForeColor = Color.DimGray;
+        _lblStatus.Appearance.ForeColor = UiTheme.TextMuted;
 
         pnlTop.Controls.AddRange(new Control[]
         {
             lblTopic, _cmbTopic, lblDiff, _cmbDifficulty, lblCount, _spnCount,
-            _btnGenerate, _btnSubmit, _lblStatus
+            _btnGenerate, _btnSubmit, _btnBackToHistory, _lblStatus
         });
 
-        // Ortam değişkeni yoksa yedek API Key kutusu göster
         if (!_aiService.HasEnvironmentApiKey())
         {
-            var lblKey = new LabelControl { Text = "Gemini API Key", Location = new Point(850, 12) };
-            _txtApiKey.SetBounds(850, 32, 190, 24);
+            var lblKey = new LabelControl { Text = "Gemini API Key", Location = new Point(665, 12) };
+            _txtApiKey.SetBounds(665, 32, 180, 24);
             _txtApiKey.Properties.UseSystemPasswordChar = true;
             pnlTop.Controls.AddRange(new Control[] { lblKey, _txtApiKey });
-            _lblStatus.Text = "Ortam değişkeninde GEMINI_API_KEY görülmedi; sağ üstteki kutuya yapıştırabilirsiniz.";
+            _lblStatus.Text = "Ortam değişkeninde GEMINI_API_KEY görülmedi; kutuya anahtarınızı yapıştırabilirsiniz.";
         }
         else
         {
-            _lblStatus.Text = "GEMINI_API_KEY hazır. Konu ve soru sayısı seçip 'AI ile Soru Üret' butonuna basın.";
+            _lblStatus.Text = "Konu (veya 'Tüm Konular') seçip yeni test üretebilir ya da aşağıdaki listeden bir teste tıklayarak açabilirsiniz.";
         }
 
-        // Sol geçmiş listesi
-        var pnlLeft = new PanelControl { Dock = DockStyle.Left, Width = 310 };
+        // 1. Tam genislik Uretilen Test Gecmisi gorunumu (ilk acilista acik olan ekran)
+        _pnlHistoryView.Dock = DockStyle.Fill;
+        _pnlHistoryView.BackColor = UiTheme.PageBg;
+        _pnlHistoryView.Padding = new Padding(0, 10, 0, 0);
+
         var lblHist = new LabelControl
         {
-            Text = "Üretilen Test Geçmişim",
+            Text = "📋 Üretilen Test Geçmişim (Açmak istediğiniz testin üzerine tıklayın)",
             Dock = DockStyle.Top,
-            Padding = new Padding(10, 8, 10, 8)
+            Padding = new Padding(6, 4, 6, 8)
         };
-        lblHist.Appearance.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+        lblHist.Appearance.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        lblHist.Appearance.ForeColor = UiTheme.NavyDark;
 
         _gridHistory.Dock = DockStyle.Fill;
         _gridHistory.MainView = _viewHistory;
@@ -109,45 +125,66 @@ public class FrmAiQuiz : XtraForm
         _viewHistory.GridControl = _gridHistory;
         _viewHistory.OptionsBehavior.Editable = false;
         _viewHistory.OptionsView.ShowGroupPanel = false;
-        _viewHistory.OptionsView.ColumnAutoWidth = true;
+
+        var colDate = _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.CreatedAt), "Tarih");
+        colDate.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+        colDate.DisplayFormat.FormatString = "dd.MM.yyyy HH:mm";
+        _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.CourseName), "Ders");
         _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.TopicName), "Konu");
         _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.Difficulty), "Zorluk");
-        _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.QuestionCount), "Soru");
-        _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.CorrectCount), "Doğru");
-        _viewHistory.FocusedRowChanged += (s, e) => OpenSelectedHistory();
+        _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.QuestionCount), "Soru Sayısı");
+        _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.CorrectCount), "Doğru Sayısı");
+        _viewHistory.Columns.AddVisible(nameof(AiQuizSummary.IsCompleted), "Tamamlandı");
 
-        pnlLeft.Controls.Add(_gridHistory);
-        pnlLeft.Controls.Add(lblHist);
+        _viewHistory.RowClick += (_, e) =>
+        {
+            if (e.RowHandle >= 0 && _viewHistory.GetRow(e.RowHandle) is AiQuizSummary summary)
+                OpenQuiz(summary.QuizId);
+        };
 
-        // Sağ/Orta soru çözme alanı
+        _pnlHistoryView.Controls.Add(_gridHistory);
+        _pnlHistoryView.Controls.Add(lblHist);
+
+        // 2. Soru cozme/inceleme ekrani (ilk acilista gizli; teste tiklaninca veya uretilince acilir)
         _pnlQuestions.Dock = DockStyle.Fill;
         _pnlQuestions.AutoScroll = true;
         _pnlQuestions.Padding = new Padding(16);
+        _pnlQuestions.Visible = false;
 
         Controls.Add(_pnlQuestions);
-        Controls.Add(pnlLeft);
+        Controls.Add(_pnlHistoryView);
         Controls.Add(pnlTop);
 
-        Load += (s, e) => LoadHistory();
-    }
-
-    private void LoadHistory(int? selectQuizId = null)
-    {
-        var list = _aiService.GetHistory(_session.Id).ToList();
-        _gridHistory.DataSource = list;
-
-        if (selectQuizId.HasValue)
+        Load += (_, _) =>
         {
-            int idx = list.FindIndex(x => x.QuizId == selectQuizId.Value);
-            if (idx >= 0) _viewHistory.FocusedRowHandle = idx;
-        }
+            LoadHistory();
+            ShowHistoryView();
+        };
     }
 
-    private void OpenSelectedHistory()
+    private void ShowHistoryView()
     {
-        if (_viewHistory.GetFocusedRow() is not AiQuizSummary summary) return;
-        var detail = _aiService.GetQuizDetail(_session.Id, summary.QuizId);
-        if (detail is not null) RenderQuiz(detail);
+        _currentQuiz = null;
+        _pnlQuestions.Visible = false;
+        _pnlHistoryView.Visible = true;
+        _btnSubmit.Visible = false;
+        _btnBackToHistory.Visible = false;
+        _viewHistory.ClearSelection();
+        _viewHistory.FocusedRowHandle = GridControl.InvalidRowHandle;
+        UiTheme.AutoLayoutColumns(_gridHistory, _viewHistory);
+    }
+
+    private void LoadHistory()
+    {
+        _gridHistory.DataSource = _aiService.GetHistory(_session.Id).ToList();
+        UiTheme.AutoLayoutColumns(_gridHistory, _viewHistory);
+    }
+
+    private void OpenQuiz(int quizId)
+    {
+        var detail = _aiService.GetQuizDetail(_session.Id, quizId);
+        if (detail is not null)
+            RenderQuiz(detail);
     }
 
     private async Task GenerateAsync()
@@ -159,8 +196,8 @@ public class FrmAiQuiz : XtraForm
         }
 
         _btnGenerate.Enabled = false;
-        _btnSubmit.Enabled = false;
-        _lblStatus.Appearance.ForeColor = Color.FromArgb(70, 110, 235);
+        _btnSubmit.Visible = false;
+        _lblStatus.Appearance.ForeColor = UiTheme.NavySoft;
         _lblStatus.Text = "Gemini yapay zekâ soruları hazırlıyor, lütfen bekleyin (5-15 sn)...";
 
         var (quiz, message) = await _aiService.GenerateQuizAsync(
@@ -178,7 +215,7 @@ public class FrmAiQuiz : XtraForm
 
         _lblStatus.Appearance.ForeColor = Color.ForestGreen;
         _lblStatus.Text = message;
-        LoadHistory(quiz.QuizId);
+        LoadHistory();
         RenderQuiz(quiz);
     }
 
@@ -186,6 +223,13 @@ public class FrmAiQuiz : XtraForm
     {
         _currentQuiz = quiz;
         _selectedAnswers.Clear();
+
+        _pnlHistoryView.Visible = false;
+        _pnlQuestions.Visible = true;
+        _btnBackToHistory.Visible = true;
+        _btnSubmit.Visible = !quiz.IsCompleted && quiz.Questions.Count > 0;
+        _btnSubmit.Enabled = _btnSubmit.Visible;
+
         _pnlQuestions.SuspendLayout();
         _pnlQuestions.Controls.Clear();
 
@@ -199,16 +243,16 @@ public class FrmAiQuiz : XtraForm
             AutoSizeMode = LabelAutoSizeMode.Horizontal
         };
         header.Appearance.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        header.Appearance.ForeColor = quiz.IsCompleted ? Color.ForestGreen : Color.FromArgb(70, 80, 175);
+        header.Appearance.ForeColor = quiz.IsCompleted ? Color.ForestGreen : UiTheme.NavyDark;
         _pnlQuestions.Controls.Add(header);
-        y += 36;
+        y += 38;
 
         foreach (var q in quiz.Questions)
         {
             var card = new PanelControl
             {
                 Location = new Point(16, y),
-                Width = Math.Max(640, _pnlQuestions.ClientSize.Width - 55),
+                Width = Math.Max(700, _pnlQuestions.ClientSize.Width - 55),
                 AutoSize = false
             };
 
@@ -261,7 +305,7 @@ public class FrmAiQuiz : XtraForm
                 {
                     int qId = q.Id;
                     string opt = letter;
-                    rb.CheckedChanged += (s, e) =>
+                    rb.CheckedChanged += (_, _) =>
                     {
                         if (rb.Checked) _selectedAnswers[qId] = opt;
                     };
@@ -292,7 +336,6 @@ public class FrmAiQuiz : XtraForm
         }
 
         _pnlQuestions.ResumeLayout();
-        _btnSubmit.Enabled = !quiz.IsCompleted && quiz.Questions.Count > 0;
     }
 
     private void SubmitQuiz()
@@ -316,7 +359,7 @@ public class FrmAiQuiz : XtraForm
 
         _lblStatus.Appearance.ForeColor = Color.ForestGreen;
         _lblStatus.Text = result.Message;
-        LoadHistory(_currentQuiz.QuizId);
+        LoadHistory();
         var updated = _aiService.GetQuizDetail(_session.Id, _currentQuiz.QuizId);
         if (updated is not null) RenderQuiz(updated);
     }

@@ -143,6 +143,7 @@ public class FrmMain : XtraForm
         // 3. Ana içerik alanı
         _contentHost.Dock = DockStyle.Fill;
         _contentHost.BackColor = UiTheme.PageBg;
+        _contentHost.Padding = new Padding(16, 12, 16, 14);
 
         Controls.Add(_contentHost);
         Controls.Add(_topBar);
@@ -159,7 +160,8 @@ public class FrmMain : XtraForm
             AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog, session));
             AddMenuItem("📅", "Programım", () => new FrmPlanner(services.Planner, services.Catalog, services.Students, session));
             AddMenuItem("📊", "Deneme Sonuçları", () => new FrmExams(services.Exams, session));
-            AddMenuItem("💬", "Koçluk ve Duyurular", () => new FrmCoachingAndAnnouncements(services.Planner, services.Students, session));
+            AddMenuItem("💬", "Koçluk", () => new FrmCoaching(services.Planner, services.Students, session));
+            AddMenuItem("📢", "Duyurular", () => new FrmAnnouncements(services.Planner, session));
             AddMenuItem("⚙️", "Ayarlar", () => new FrmSettings(services.Planner, services.Auth, session));
         }
         else if (session.IsCoach)
@@ -168,7 +170,8 @@ public class FrmMain : XtraForm
             AddMenuItem("📅", "Programım", () => new FrmPlanner(services.Planner, services.Catalog, services.Students, session));
             AddMenuItem("📚", "Dersler ve Konular", () => new FrmCourses(services.Catalog, session));
             AddMenuItem("📊", "Deneme Sonuçları", () => new FrmExams(services.Exams, session));
-            AddMenuItem("💬", "Koçluk ve Duyurular", () => new FrmCoachingAndAnnouncements(services.Planner, services.Students, session));
+            AddMenuItem("💬", "Koçluk", () => new FrmCoaching(services.Planner, services.Students, session));
+            AddMenuItem("📢", "Duyurular", () => new FrmAnnouncements(services.Planner, session));
             AddMenuItem("⚙️", "Ayarlar", () => new FrmSettings(services.Planner, services.Auth, session));
         }
         else if (session.IsStudent)
@@ -181,7 +184,8 @@ public class FrmMain : XtraForm
             AddMenuItem("📈", "Performans Raporu", () => new FrmPerformanceReport(services.Study, services.Planner, session));
             AddMenuItem("📕", "Hata Defteri", () => new FrmMistakes(services.Planner, session));
             AddMenuItem("⏳", "Pomodoro", () => new FrmPomodoro(services.Catalog, services.Study, session));
-            AddMenuItem("💬", "Koçluk ve Duyurular", () => new FrmCoachingAndAnnouncements(services.Planner, services.Students, session));
+            AddMenuItem("💬", "Koçluk", () => new FrmCoaching(services.Planner, services.Students, session));
+            AddMenuItem("📢", "Duyurular", () => new FrmAnnouncements(services.Planner, session));
             AddMenuItem("⚙️", "Ayarlar", () => new FrmSettings(services.Planner, services.Auth, session));
         }
 

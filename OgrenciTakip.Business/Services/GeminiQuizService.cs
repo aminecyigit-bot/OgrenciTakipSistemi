@@ -36,7 +36,15 @@ public class GeminiQuizService : IAiQuizService
         if (profile is null)
             return (null, "Öğrenci profili bulunamadı.");
 
-        var topic = _db.Topics.Include(t => t.Course).FirstOrDefault(t => t.Id == topicId);
+        bool isMixedAllTopics = topicId <= 0;
+        var allTopics = _db.Topics.Include(t => t.Course).ToList();
+        if (allTopics.Count == 0)
+            return (null, "Sistemde kayıtlı ders/konu bulunamadı.");
+
+        var topic = isMixedAllTopics
+            ? allTopics[Random.Shared.Next(allTopics.Count)]
+            : allTopics.FirstOrDefault(t => t.Id == topicId);
+
         if (topic is null)
             return (null, "Seçilen konu bulunamadı.");
 
@@ -47,10 +55,14 @@ public class GeminiQuizService : IAiQuizService
         if (string.IsNullOrWhiteSpace(apiKey))
             return (null, "GEMINI_API_KEY bulunamadı. Lütfen anahtarı girin veya ortam değişkenini kontrol edin.");
 
+        string scopeInstruction = isMixedAllTopics
+            ? $"Tüm ders ve konulardan ({string.Join(", ", allTopics.Select(t => $"{t.Course.Name}: {t.Name}").Take(18))}) dengeli dağılmış karışık bir deneme testi hazırla."
+            : $"Ders: {topic.Course.Name}, Konu: {topic.Name}.";
+
         string prompt =
             $"Sen deneyimli bir Türk lise/üniversite öğretmenisin. " +
-            $"Ders: {topic.Course.Name}, Konu: {topic.Name}, Zorluk seviyesi: {difficulty}. " +
-            $"Bu konuyla ilgili tam {count} adet çoktan seçmeli (4 şıklı: A, B, C, D) özgün Türkçe soru üret. " +
+            $"{scopeInstruction} Zorluk seviyesi: {difficulty}. " +
+            $"Tam {count} adet çoktan seçmeli (4 şıklı: A, B, C, D) özgün Türkçe soru üret. " +
             $"Her sorunun tek bir doğru cevabı ve kısa açıklaması olsun. Matematiksel ifadelerde asla ^ veya _ kullanma; üsleri ve sembolleri doğrudan Unicode olarak yaz (örneğin x² + 3x³, 2ⁿ, √x, π, ≤, ≥, ≠, ½ gibi). " +
             $"Yanıtı SADECE geçerli bir JSON dizisi olarak ver, başka hiçbir açıklama veya markdown bloğu ekleme. " +
             $"Şema: [{{\"questionText\":\"...\",\"optionA\":\"...\",\"optionB\":\"...\",\"optionC\":\"...\",\"optionD\":\"...\",\"correctOption\":\"A\",\"explanation\":\"...\"}}]";
